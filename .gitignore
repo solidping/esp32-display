@@ -5,3 +5,4 @@ sdkconfig.old
 dist/
 node_modules/
 components/lvgl/lvgl/
+__pycache__/

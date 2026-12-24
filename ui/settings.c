@@ -1,0 +1,258 @@
+#include <stdio.h>
+#include <string.h>
+
+#include "pages.h"
+
+static const char *without_scheme(const char *url)
+{
+    const char *separator = strstr(url, "://");
+    return separator != NULL ? separator + 3 : url;
+}
+
+static void setting(lv_obj_t *area, int *y, const char *symbol, const char *label, const char *value, page_t page)
+{
+    lv_obj_t *obj = panel(area, 8, *y, 304, 52, C_PANEL);
+    lv_obj_set_style_bg_color(obj, lv_color_hex(C_INPUT), LV_STATE_PRESSED);
+    on_click(obj, on_open, (void *)(intptr_t)page);
+    icon(obj, 12, 16, C_MUTED, symbol);
+    text(obj, 44, 7, 216, 20, &font_md, C_FG, label);
+    text(obj, 44, 27, 216, 18, &font_sm, C_MUTED, value);
+    icon(obj, 272, 16, C_MUTED, ICON_CHEVRON_RIGHT);
+    *y += 56;
+}
+
+void page_settings(lv_obj_t *root)
+{
+    const store_t *store = plat_store();
+    char value[300];
+    header(root, "Settings");
+    lv_obj_t *area = scroll_area(root);
+    int y = 0;
+    snprintf(value, sizeof(value), "On, %d%%", ui_prefs.volume);
+    setting(area, &y, ui_prefs.sound ? ICON_VOLUME_2 : ICON_VOLUME_X, "Sound", ui_prefs.sound ? value : "Off", PAGE_SOUND);
+    snprintf(value, sizeof(value), "%d%%, %d%% in an incident", ui_prefs.brightness, ui_prefs.brightness_incident);
+    setting(area, &y, ICON_SUN, "Brightness", value, PAGE_BRIGHTNESS);
+    setting(area, &y, ICON_WIFI, "Wi-Fi", store->ssid, PAGE_WIFI);
+    snprintf(value, sizeof(value), "%s · %s", without_scheme(store->server), store->org_name);
+    setting(area, &y, ICON_SERVER, "SolidPing", value, PAGE_SOLIDPING);
+    snprintf(value, sizeof(value), "On, %d viewer%s", store->remote_viewers, store->remote_viewers == 1 ? "" : "s");
+    setting(area, &y, ICON_MONITOR_SMARTPHONE, "Remote access",
+            !store->remote_on ? "Off" : store->remote_viewers > 0 ? value : "On", PAGE_REMOTE);
+    snprintf(value, sizeof(value), "Version %s", plat_version());
+    setting(area, &y, ICON_INFO, "About", value, PAGE_ABOUT);
+    box(area, 0, y, 1, 4);
+}
+
+static void switch_card(lv_obj_t *root, const char *label, bool on, lv_event_cb_t callback)
+{
+    lv_obj_t *card = panel(root, 8, 48, 304, 52, C_PANEL);
+    lv_obj_set_style_bg_color(card, lv_color_hex(C_INPUT), LV_STATE_PRESSED);
+    on_click(card, callback, NULL);
+    text(card, 12, 16, 200, 20, &font_md, C_FG, label);
+    lv_obj_t *toggle = lv_switch_create(card);
+    lv_obj_set_pos(toggle, 240, 12);
+    lv_obj_set_size(toggle, 52, 28);
+    lv_obj_remove_flag(toggle, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_state(toggle, LV_STATE_CHECKED, on);
+    set_fill(toggle, on ? C_PRIMARY_FILL : C_INPUT);
+    lv_obj_set_style_radius(toggle, LV_RADIUS_CIRCLE, 0);
+    lv_obj_set_style_bg_color(toggle, lv_color_hex(C_WHITE), LV_PART_KNOB);
+    lv_obj_set_style_bg_opa(toggle, LV_OPA_COVER, LV_PART_KNOB);
+    lv_obj_set_style_radius(toggle, LV_RADIUS_CIRCLE, LV_PART_KNOB);
+    lv_obj_set_style_pad_all(toggle, -4, LV_PART_KNOB);
+}
+
+// A slider that goes from one step to 100%, with its value above it.
+typedef struct {
+    uint8_t *value;
+    int step;
+    void (*moved)(int value);
+    void (*released)(void);
+} range_t;
+
+static void on_range(lv_event_t *event)
+{
+    lv_obj_t *slider = lv_event_get_target_obj(event);
+    const range_t *range = lv_event_get_user_data(event);
+    if (lv_event_get_code(event) == LV_EVENT_RELEASED) {
+        range->released();
+        return;
+    }
+    int value = lv_slider_get_value(slider) * range->step;
+    if (value != *range->value) {
+        *range->value = value;
+        lv_label_set_text_fmt(lv_obj_get_sibling(slider, -1), "%d%%", value);
+        ui_prefs_changed();
+    }
+    if (range->moved != NULL) {
+        range->moved(value);
+    }
+}
+
+static void range_card(lv_obj_t *root, int y, const char *label, const range_t *range, bool enabled)
+{
+    lv_obj_t *card = panel(root, 8, y, 304, 88, C_PANEL);
+    char value[8];
+    text(card, 12, 10, 200, 20, &font_md, C_FG, label);
+    snprintf(value, sizeof(value), "%d%%", *range->value);
+    align_right(text(card, 212, 10, 80, 20, &font_md, C_MUTED, value));
+    lv_obj_t *slider = lv_slider_create(card);
+    lv_obj_set_pos(slider, 16, 54);
+    lv_obj_set_size(slider, 272, 8);
+    lv_obj_set_ext_click_area(slider, 18);
+    lv_slider_set_range(slider, 1, 100 / range->step);
+    lv_slider_set_value(slider, *range->value / range->step, LV_ANIM_OFF);
+    set_fill(slider, C_INPUT);
+    lv_obj_set_style_radius(slider, LV_RADIUS_CIRCLE, 0);
+    lv_obj_set_style_bg_color(slider, lv_color_hex(C_PRIMARY), LV_PART_INDICATOR);
+    lv_obj_set_style_bg_opa(slider, LV_OPA_COVER, LV_PART_INDICATOR);
+    lv_obj_set_style_radius(slider, LV_RADIUS_CIRCLE, LV_PART_INDICATOR);
+    lv_obj_set_style_bg_color(slider, lv_color_hex(C_WHITE), LV_PART_KNOB);
+    lv_obj_set_style_bg_opa(slider, LV_OPA_COVER, LV_PART_KNOB);
+    lv_obj_set_style_radius(slider, LV_RADIUS_CIRCLE, LV_PART_KNOB);
+    lv_obj_set_style_pad_all(slider, 10, LV_PART_KNOB);
+    lv_obj_add_event_cb(slider, on_range, LV_EVENT_VALUE_CHANGED, (void *)range);
+    lv_obj_add_event_cb(slider, on_range, LV_EVENT_RELEASED, (void *)range);
+    if (!enabled) {
+        lv_obj_set_style_opa_layered(card, LV_OPA_40, 0);
+        lv_obj_remove_flag(slider, LV_OBJ_FLAG_CLICKABLE);
+    }
+}
+
+static void play_sample(void)
+{
+    plat_play(SOUND_RED, ui_prefs.volume);
+}
+
+static void on_sound(lv_event_t *event)
+{
+    ui_prefs.sound = !ui_prefs.sound;
+    ui_prefs_changed();
+    if (ui_prefs.sound) {
+        play_sample();
+    }
+    ui_redraw();
+}
+
+void page_sound(lv_obj_t *root)
+{
+    static const range_t range = {&ui_prefs.volume, 10, NULL, play_sample};
+    header(root, "Sound");
+    switch_card(root, "Sound", ui_prefs.sound, on_sound);
+    range_card(root, 104, "Level", &range, ui_prefs.sound);
+    text(root, 16, 200, 288, 18, &font_sm, C_MUTED, "Played once when you let go of the slider.");
+}
+
+static void end_try(void)
+{
+    ui_try_brightness(0);
+}
+
+void page_brightness(lv_obj_t *root)
+{
+    static const range_t normal = {&ui_prefs.brightness, 5, ui_try_brightness, end_try};
+    static const range_t incident = {&ui_prefs.brightness_incident, 5, ui_try_brightness, end_try};
+    header(root, "Brightness");
+    range_card(root, 48, "Normal", &normal, true);
+    range_card(root, 144, "While an incident is open", &incident, true);
+}
+
+static void info(lv_obj_t *root, int *y, const char *label, const char *value)
+{
+    text(root, 16, *y, 112, 28, &font_sm, C_MUTED, label);
+    text(root, 132, *y, 172, 28, &font_md, C_FG, value);
+    *y += 28;
+}
+
+void page_wifi(lv_obj_t *root)
+{
+    const store_t *store = plat_store();
+    header(root, "Wi-Fi");
+    int y = 48;
+    info(root, &y, "Network", store->ssid);
+    if (store->online) {
+        info(root, &y, "Signal", store->rssi >= -60 ? "Strong" : store->rssi >= -70 ? "Good" : "Weak");
+        info(root, &y, "Address", store->address);
+    } else {
+        info(root, &y, "Signal", "Not connected");
+    }
+    button(root, 8, 188, 304, 44, BUTTON_MAIN, "Change network", on_open, (void *)PAGE_NETWORKS);
+}
+
+void page_solidping(lv_obj_t *root)
+{
+    const store_t *store = plat_store();
+    static const char *const updates[] = {"Not live", "Live", "Every 30 s"};
+    header(root, "SolidPing");
+    int y = 48;
+    info(root, &y, "Server", without_scheme(store->server));
+    info(root, &y, "Organization", store->org_name);
+    info(root, &y, "Updates", updates[ui_stale() ? LINK_DOWN : store->link]);
+    lv_obj_t *out = button(root, 8, 188, 304, 44, BUTTON_PLAIN, "Sign out", on_open, (void *)PAGE_SIGN_OUT);
+    lv_obj_set_style_text_color(lv_obj_get_child(out, 0), lv_color_hex(C_DOWN), 0);
+}
+
+static void on_sign_out(lv_event_t *event)
+{
+    plat_sign_out();
+    ui_home(PAGE_NETWORKS);
+    ui_open(PAGE_SERVER, NULL);
+}
+
+void page_sign_out(lv_obj_t *root)
+{
+    char value[100];
+    snprintf(value, sizeof(value), "Sign out of %s?", plat_store()->org_name);
+    message(root, ICON_LOG_OUT, value,
+            "This display shows nothing until someone approves it again. Your checks keep running.");
+    button(root, 8, 188, 148, 44, BUTTON_PLAIN, "Cancel", on_back, NULL);
+    button(root, 164, 188, 148, 44, BUTTON_DANGER, "Sign out", on_sign_out, NULL);
+}
+
+static void on_remote(lv_event_t *event)
+{
+    plat_remote(!plat_store()->remote_on);
+}
+
+void page_remote(lv_obj_t *root)
+{
+    const store_t *store = plat_store();
+    header(root, "Remote access");
+    switch_card(root, "Remote access", store->remote_on, on_remote);
+    static const char *const note = "Anyone on this network who has the code can see and touch this screen.";
+    if (!store->remote_on) {
+        paragraph(root, 16, 108, 288, 3, &font_sm, C_MUTED, note);
+        return;
+    }
+    lv_obj_t *card = panel(root, 8, 104, 304, 84, C_PANEL);
+    char value[32];
+    text(card, 12, 9, 60, 24, &font_sm, C_MUTED, "Address");
+    snprintf(value, sizeof(value), "http://%s", store->online ? store->address : "…");
+    align_right(text(card, 72, 9, 220, 24, &font_lg, C_FG, value));
+    text(card, 12, 42, 60, 34, &font_sm, C_MUTED, "Code");
+    snprintf(value, sizeof(value), "%.3s %s", store->remote_code, store->remote_code + 3);
+    align_right(text(card, 92, 42, 200, 34, &font_xl, C_FG, value));
+    paragraph(root, 16, 196, 288, 2, &font_sm, C_MUTED, note);
+}
+
+void page_about(lv_obj_t *root)
+{
+    const store_t *store = plat_store();
+    char value[32];
+    header(root, "About");
+    lv_obj_t *area = scroll_area(root);
+    lv_obj_t *image = lv_image_create(area);
+    lv_image_set_src(image, &logo);
+    lv_image_set_pivot(image, 0, 0);
+    lv_image_set_scale(image, LV_SCALE_NONE / 2);
+    lv_obj_set_pos(image, 16, 8);
+    text(area, 76, 20, 0, 24, &font_lg, C_FG, "SolidPing display");
+    int y = 64;
+    info(area, &y, "Version", plat_version());
+    info(area, &y, "Address", store->online ? store->address : "Not connected");
+    info(area, &y, "Uptime", text_duration(value, sizeof(value), plat_uptime_ms() / 1000));
+    snprintf(value, sizeof(value), "%d.%d MB", plat_free_memory() >> 20, (plat_free_memory() >> 10) % 1024 * 10 / 1024);
+    info(area, &y, "Free memory", value);
+    info(area, &y, "Server version", store->server_version);
+    box(area, 0, y, 1, 8);
+}

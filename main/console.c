@@ -1,0 +1,148 @@
+#include "console.h"
+
+#include <stdbool.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+
+#include "cJSON.h"
+#include "esp_heap_caps.h"
+#include "esp_system.h"
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+#include "log.h"
+#include "mbedtls/base64.h"
+#include "png.h"
+#include "remote.h"
+#include "screen.h"
+#include "settings.h"
+#include "state.h"
+
+#define STEP_MS 30 // between two points of a swipe: as often as the interface reads the finger
+
+typedef struct {
+    size_t length;
+    unsigned char data[57]; // 76 characters
+} line_t;
+
+static void print_line(line_t *line)
+{
+    char text[80];
+    size_t length;
+    mbedtls_base64_encode((unsigned char *)text, sizeof(text), &length, line->data, line->length);
+    log_answer("%s\n", text);
+    line->length = 0;
+}
+
+static void add(void *user, const void *data, size_t size)
+{
+    line_t *line = user;
+    for (size_t i = 0; i < size; i++) {
+        line->data[line->length++] = ((const unsigned char *)data)[i];
+        if (line->length == sizeof(line->data)) {
+            print_line(line);
+        }
+    }
+}
+
+// The marks let a program find the picture between the lines of the log.
+static void print_screen(void)
+{
+    uint16_t *pixels = heap_caps_malloc(SCREEN_PIXELS * sizeof(uint16_t), MALLOC_CAP_SPIRAM);
+    if (pixels == NULL) {
+        log_answer("not enough memory\n");
+        return;
+    }
+    line_t line = {0};
+    screen_copy(pixels);
+    log_answer("-----BEGIN PNG-----\n");
+    png_encode(pixels, SCREEN_WIDTH, SCREEN_HEIGHT, add, &line);
+    if (line.length > 0) {
+        print_line(&line);
+    }
+    log_answer("-----END PNG-----\n");
+    heap_caps_free(pixels);
+}
+
+static void swipe(int x1, int y1, int x2, int y2)
+{
+    const int steps = 10;
+    for (int i = 0; i <= steps; i++) {
+        screen_touch(x1 + (x2 - x1) * i / steps, y1 + (y2 - y1) * i / steps, true);
+        vTaskDelay(pdMS_TO_TICKS(STEP_MS));
+    }
+    screen_touch(x2, y2, false);
+}
+
+static void print_status(void)
+{
+    char *status = remote_status();
+    log_answer("%s\n", status);
+    cJSON_free(status);
+}
+
+static void set_remote(bool on)
+{
+    remote_set(on);
+    state_lock();
+    if (on) {
+        log_answer("http://%s code %s\n", state.address, state.remote_code);
+    } else {
+        log_answer("off\n");
+    }
+    state_unlock();
+}
+
+static void handle(const char *line)
+{
+    int x1, y1, x2, y2;
+    if (strcmp(line, "status") == 0) {
+        print_status();
+    } else if (strcmp(line, "screen") == 0) {
+        print_screen();
+    } else if (sscanf(line, "tap %d %d", &x1, &y1) == 2) {
+        screen_touch(x1, y1, true);
+        vTaskDelay(pdMS_TO_TICKS(2 * STEP_MS));
+        screen_touch(x1, y1, false);
+        log_answer("ok\n");
+    } else if (sscanf(line, "swipe %d %d %d %d", &x1, &y1, &x2, &y2) == 4) {
+        swipe(x1, y1, x2, y2);
+        log_answer("ok\n");
+    } else if (strcmp(line, "remote on") == 0 || strcmp(line, "remote off") == 0) {
+        set_remote(strcmp(line, "remote on") == 0);
+    } else if (strcmp(line, "erase") == 0) {
+        log_answer("erasing the settings\n");
+        settings_erase();
+        esp_restart();
+    } else if (strcmp(line, "restart") == 0) {
+        esp_restart();
+    } else {
+        log_answer("status | screen | tap x y | swipe x1 y1 x2 y2 | remote on | remote off | erase | restart\n");
+    }
+}
+
+static void run(void *arg)
+{
+    char line[64];
+    size_t length = 0;
+    while (true) {
+        int c = getchar(); // does not wait
+        if (c == EOF) {
+            clearerr(stdin);
+            vTaskDelay(pdMS_TO_TICKS(20));
+        } else if (c != '\n' && c != '\r') {
+            if (length < sizeof(line) - 1) {
+                line[length++] = (char)c;
+            }
+        } else if (length > 0) {
+            line[length] = '\0';
+            length = 0;
+            handle(line);
+        }
+    }
+}
+
+void console_init(void)
+{
+    xTaskCreate(run, "console", 5120, NULL, 2, NULL);
+}

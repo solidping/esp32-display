@@ -1,0 +1,14 @@
+if(CONFIG_DISPLAY_QEMU)
+    set(board_src board_qemu.c wifi_qemu.c)
+else()
+    set(board_src board.c sound.c touch.c wifi.c)
+endif()
+
+idf_component_register(
+    SRCS main.c api.c console.c link.c log.c parse.c remote.c screen.c settings.c setup.c state.c url.c
+         ${board_src}
+    INCLUDE_DIRS .
+    PRIV_REQUIRES cjson esp_app_format esp_driver_gpio esp_driver_i2c esp_driver_i2s esp_driver_ledc esp_driver_rmt
+                  esp_driver_spi esp_eth esp_event esp_http_client esp_http_server esp_lcd esp_netif esp_psram esp_timer
+                  esp_wifi esp-tls lvgl lwip mbedtls nvs_flash tcp_transport ui
+    EMBED_TXTFILES remote.html)

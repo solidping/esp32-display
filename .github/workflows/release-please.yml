@@ -1,0 +1,42 @@
+# release-please keeps a `chore(release): vX.Y.Z` pull request up to date with the changelog of what was
+# merged since the last release, and bumps the version in CMakeLists.txt. Merging that PR tags the version
+# and creates the GitHub release. The `firmware` job then attaches the firmware to it.
+#
+# Secret: CI_PAT, the token release-please acts with, so that the release PR gets a CI run. Without it the
+# workflow falls back to GITHUB_TOKEN.
+name: Release Please
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+  pull-requests: write
+concurrency:
+  group: release-please
+  cancel-in-progress: false
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
+    steps:
+      - id: release
+        uses: googleapis/release-please-action@v5
+        with:
+          token: ${{ secrets.CI_PAT || github.token }}
+  firmware:
+    needs: release-please
+    if: needs.release-please.outputs.release_created == 'true'
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ needs.release-please.outputs.tag_name }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TAG }}
+      - run: make build
+      - name: Attach the firmware to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$TAG" dist/*.bin --clobber

@@ -1,0 +1,11 @@
+menu "SolidPing display"
+
+    config DISPLAY_DEFAULT_SERVER
+        string "Server proposed by the setup"
+        default "https://solidping.io"
+
+    config DISPLAY_QEMU
+        bool "Runs in QEMU, without screen, radio or speaker (tests only)"
+        default n
+
+endmenu

@@ -1,0 +1,13 @@
+# Test build for Espressif's QEMU (Ethernet instead of Wi-Fi, no screen: remote access shows it). See test/run.sh.
+CONFIG_DISPLAY_QEMU=y
+CONFIG_ETH_USE_OPENETH=y
+CONFIG_ESPTOOLPY_FLASHMODE_DIO=y
+# QEMU crashes with the octal memory of the real board.
+CONFIG_SPIRAM_MODE_QUAD=y
+# It does not have the USB port.
+CONFIG_ESP_CONSOLE_SECONDARY_NONE=y
+CONFIG_USJ_ENABLE_USB_SERIAL_JTAG=n
+# The computer, seen from QEMU.
+CONFIG_DISPLAY_DEFAULT_SERVER="http://10.0.2.2:4000"
+# Its AES hardware never ends with the external memory, which hangs HTTPS.
+CONFIG_MBEDTLS_HARDWARE_AES=n
