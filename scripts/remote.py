@@ -56,6 +56,11 @@ class Network:
         return self.call("/log").decode(errors="replace")
 
 
+def after(lines, mark):
+    start = next(i for i, line in enumerate(lines) if line.endswith(mark))
+    return lines[start + 1 : -1]
+
+
 class Usb:
     def __init__(self, path):
         self.port = os.open(path, os.O_RDWR | os.O_NOCTTY)
@@ -74,27 +79,28 @@ class Usb:
             *complete, data = data.split(b"\n")
             for line in complete:
                 lines.append(line.decode(errors="replace").strip())
-                if is_last(lines[-1]):
+                if is_last(lines[-1]):  # after a restart, the end of a line of the log can stand before the answer
                     return lines
         raise TimeoutError(f"no answer to {command}")
 
     def tap(self, x, y):
-        self.ask(f"tap {x} {y}", lambda line: line == "ok")
+        self.ask(f"tap {x} {y}", lambda line: line.endswith("ok"))
 
     def swipe(self, *points):
-        self.ask("swipe %d %d %d %d" % points, lambda line: line == "ok")
+        self.ask("swipe %d %d %d %d" % points, lambda line: line.endswith("ok"))
 
     def shot(self):
-        lines = self.ask("screen", lambda line: line == "-----END PNG-----")
-        lines = lines[lines.index("-----BEGIN PNG-----") + 1 : -1]
+        lines = self.ask("screen", lambda line: line.endswith("-----END PNG-----"))
+        lines = after(lines, "-----BEGIN PNG-----")
         return base64.b64decode("".join(line for line in lines if " " not in line))  # the log can write in between
 
     def status(self):
-        return json.loads(self.ask("status", lambda line: line.startswith('{"version"'))[-1])
+        line = self.ask("status", lambda line: '{"version"' in line)[-1]
+        return json.loads(line[line.index('{"version"') :])
 
     def log(self):
-        lines = self.ask("log", lambda line: line == "-----END LOG-----")
-        return "\n".join(lines[lines.index("-----BEGIN LOG-----") + 1 : -1])
+        lines = self.ask("log", lambda line: line.endswith("-----END LOG-----"))
+        return "\n".join(after(lines, "-----BEGIN LOG-----"))
 
 
 def main(args):
