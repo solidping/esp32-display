@@ -1,5 +1,7 @@
 #include "settings.h"
 
+#include <assert.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "esp_log.h"
@@ -13,10 +15,19 @@ static const char *TAG = "settings";
 settings_t settings;
 static nvs_handle_t s_nvs;
 
-// A blob saved by an older firmware is shorter: its new fields stay as they are.
-static bool load(const char *key, void *out, size_t size)
+// A blob saved by an older firmware is shorter: the new fields stay as they are. By a newer one, longer: its end is left out.
+static void load(const char *key, void *out, size_t size)
 {
-    return nvs_get_blob(s_nvs, key, out, &size) == ESP_OK;
+    size_t saved = 0;
+    if (nvs_get_blob(s_nvs, key, NULL, &saved) != ESP_OK) {
+        return;
+    }
+    void *blob = malloc(saved);
+    assert(blob != NULL);
+    if (nvs_get_blob(s_nvs, key, blob, &saved) == ESP_OK) {
+        memcpy(out, blob, saved < size ? saved : size);
+    }
+    free(blob);
 }
 
 static void save(const char *key, const void *value, size_t size)

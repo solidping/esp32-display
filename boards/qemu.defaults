@@ -1,5 +1,6 @@
-# Test build for Espressif's QEMU (Ethernet instead of Wi-Fi, no screen: remote access shows it). See test/run.sh.
+# Test build for Espressif's QEMU (Ethernet instead of Wi-Fi, no screen: scripts/remote.py shows it). See test/run.sh.
 CONFIG_DISPLAY_QEMU=y
+CONFIG_DISPLAY_REMOTE=y
 CONFIG_ETH_USE_OPENETH=y
 CONFIG_ESPTOOLPY_FLASHMODE_DIO=y
 # QEMU crashes with the octal memory of the real board.

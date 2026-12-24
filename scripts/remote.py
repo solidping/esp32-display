@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Looks at a display and touches it, from a terminal.
 
-Over the network (Settings > Remote access shows the address and the code):
-    scripts/remote.py http://192.168.1.42 482913 shot screen.png
-Over USB (any display, without a code):
-    scripts/remote.py /dev/tty.usbmodem1101 shot screen.png
+Over USB, any display:
+    scripts/remote.py /dev/cu.usbmodem1101 shot screen.png
+Over the network, only a test build (make build TEST=1):
+    scripts/remote.py http://192.168.1.42 shot screen.png
 
 Commands, several in a row if needed:
-    shot FILE | tap X Y | swipe X1 Y1 X2 Y2 | wait SECONDS | status | log (network only)
+    shot FILE | tap X Y | swipe X1 Y1 X2 Y2 | wait SECONDS | status | log
 """
 
 import base64
@@ -22,12 +22,11 @@ import urllib.request
 
 
 class Network:
-    def __init__(self, address, code):
+    def __init__(self, address):
         self.address = address.rstrip("/")
-        self.code = code
 
     def call(self, path, method="GET"):
-        request = urllib.request.Request(self.address + path, method=method, headers={"X-Code": self.code})
+        request = urllib.request.Request(self.address + path, method=method, headers={"X-Display": "1"})
         # Straight to the display, whatever proxy the computer uses.
         opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
         with opener.open(request, timeout=10) as answer:
@@ -93,11 +92,15 @@ class Usb:
     def status(self):
         return json.loads(self.ask("status", lambda line: line.startswith('{"version"'))[-1])
 
+    def log(self):
+        lines = self.ask("log", lambda line: line == "-----END LOG-----")
+        return "\n".join(lines[lines.index("-----BEGIN LOG-----") + 1 : -1])
+
 
 def main(args):
     if len(args) < 2:
         sys.exit(__doc__)
-    display = Network(args.pop(0), args.pop(0)) if args[0].startswith("http") else Usb(args.pop(0))
+    display = (Network if args[0].startswith("http") else Usb)(args.pop(0))
     while args:
         command = args.pop(0)
         if command == "shot":

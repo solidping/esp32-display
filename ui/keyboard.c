@@ -189,8 +189,7 @@ void keyboard_page(lv_obj_t *root, keyboard_t kind, const char *title, bool erro
 
     icon(root, 14, 10, C_FG, ICON_CHEVRON_LEFT);
     hit_area(root, 0, 0, 56, HEADER, on_back, NULL);
-    int width = plat_store()->remote_viewers > 0 ? 196 : 264;
-    s_title = text(root, 44, 10, width, 20, &font_md, error ? C_DOWN : C_FG, title);
+    s_title = text(root, 44, 10, 264, 20, &font_md, error ? C_DOWN : C_FG, title);
 
     s_field = lv_textarea_create(root);
     lv_obj_set_pos(s_field, 8, 41);

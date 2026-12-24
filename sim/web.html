@@ -61,7 +61,7 @@ $('acts').innerHTML=actions.map(([name],i)=>`<button id="act-${i}"${i?'':' class
 const groups=[
   ['Overview','Readable from across the room: how many incidents, how many failing checks, and the worst of each.',[
     ['overview-clear','All clear'],
-    ['overview-incident','Three incidents, two of them waiting for someone. Sound is off, and a remote viewer is connected (the eye).'],
+    ['overview-incident','Three incidents, two of them waiting for someone. Sound is off.'],
     ['overview-acknowledged','Everything is acknowledged: a tint, not a solid block'],
     ['overview-failing','Failing checks without an incident'],
     ['overview-extreme','More than fits: 128 incidents, 1204 failing checks'],
@@ -77,7 +77,7 @@ const groups=[
     ['checks','Failing checks, then those that deserve a look'],['check','A check, with its last message']]],
   ['Settings','Each change applies at once.',[
     ['settings','Settings'],['settings-sound','Sound, and its level'],['settings-brightness','Normal and incident brightness'],
-    ['settings-remote','Remote access: off by default, protected by a code'],['settings-wifi','Wi-Fi'],
+    ['settings-wifi','Wi-Fi'],
     ['settings-solidping','Server and organization'],['settings-sign-out','Sign out'],['settings-about','About']]],
   ['First setup','No computer is needed: network and password on the screen, then approval from a phone.',[
     ['boot','Start'],['setup-networks','Networks in range'],['setup-password','Password'],['setup-server','solidping.io or your own server'],

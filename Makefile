@@ -5,19 +5,21 @@ BOARD ?= fnk0104
 
 UID := $(shell id -u)
 GID := $(shell id -g)
-BUILD := build-$(BOARD)
+# TEST=1: scripts/remote.py also works over the network, without any authentication.
+NAME := $(BOARD)$(if $(TEST),-test)
+BUILD := build-$(NAME)
 IDF = docker run --rm --user $(UID):$(GID) -v $(CURDIR):/project -w /project -e HOME=/tmp \
 	-e IDF_GIT_SAFE_DIR=/project espressif/idf:$(IDF_VERSION)
 LVGL := components/lvgl/lvgl
 
 .PHONY: build screens test test-unit clean
 
-# dist/solidping-display-<board>.bin: one file, flashed at address 0.
+# dist/solidping-display-<board>.bin (<board>-test.bin with TEST=1): one file, flashed at address 0.
 build: $(LVGL)/lvgl.h
 	$(IDF) idf.py -B $(BUILD) -D SDKCONFIG=$(BUILD)/sdkconfig \
-		-D "SDKCONFIG_DEFAULTS=sdkconfig.defaults;boards/$(BOARD).defaults" build merge-bin
+		-D "SDKCONFIG_DEFAULTS=sdkconfig.defaults;boards/$(BOARD).defaults$(if $(TEST),;boards/test.defaults)" build merge-bin
 	mkdir -p dist
-	cp $(BUILD)/merged-binary.bin dist/solidping-display-$(BOARD).bin
+	cp $(BUILD)/merged-binary.bin dist/solidping-display-$(NAME).bin
 
 # Only the sources: the whole repository is 500 MB.
 $(LVGL)/lvgl.h:

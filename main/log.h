@@ -2,7 +2,7 @@
 
 #include <stddef.h>
 
-// Keeps the last lines of the log in memory, for remote access.
+// Keeps the last lines of the log in memory, for whoever plugs in, or looks from afar, after something happened.
 void log_init(void);
 size_t log_copy(char *out, size_t size); // returns the length, without the final zero
 

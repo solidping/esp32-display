@@ -13,10 +13,9 @@
 #include "log.h"
 #include "mbedtls/base64.h"
 #include "png.h"
-#include "remote.h"
 #include "screen.h"
 #include "settings.h"
-#include "state.h"
+#include "status.h"
 
 #define STEP_MS 30 // between two points of a swipe: as often as the interface reads the finger
 
@@ -76,21 +75,21 @@ static void swipe(int x1, int y1, int x2, int y2)
 
 static void print_status(void)
 {
-    char *status = remote_status();
+    char *status = status_json();
     log_answer("%s\n", status);
     cJSON_free(status);
 }
 
-static void set_remote(bool on)
+static void print_log(void)
 {
-    remote_set(on);
-    state_lock();
-    if (on) {
-        log_answer("http://%s code %s\n", state.address, state.remote_code);
-    } else {
-        log_answer("off\n");
+    char *text = heap_caps_malloc(LOG_SIZE + 1, MALLOC_CAP_SPIRAM);
+    if (text == NULL) {
+        log_answer("not enough memory\n");
+        return;
     }
-    state_unlock();
+    log_copy(text, LOG_SIZE + 1);
+    log_answer("-----BEGIN LOG-----\n%s\n-----END LOG-----\n", text);
+    heap_caps_free(text);
 }
 
 static void handle(const char *line)
@@ -108,8 +107,8 @@ static void handle(const char *line)
     } else if (sscanf(line, "swipe %d %d %d %d", &x1, &y1, &x2, &y2) == 4) {
         swipe(x1, y1, x2, y2);
         log_answer("ok\n");
-    } else if (strcmp(line, "remote on") == 0 || strcmp(line, "remote off") == 0) {
-        set_remote(strcmp(line, "remote on") == 0);
+    } else if (strcmp(line, "log") == 0) {
+        print_log();
     } else if (strcmp(line, "erase") == 0) {
         log_answer("erasing the settings\n");
         settings_erase();
@@ -117,7 +116,7 @@ static void handle(const char *line)
     } else if (strcmp(line, "restart") == 0) {
         esp_restart();
     } else {
-        log_answer("status | screen | tap x y | swipe x1 y1 x2 y2 | remote on | remote off | erase | restart\n");
+        log_answer("status | screen | tap x y | swipe x1 y1 x2 y2 | log | erase | restart\n");
     }
 }
 

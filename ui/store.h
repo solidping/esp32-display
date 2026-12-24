@@ -143,11 +143,6 @@ typedef struct {
     char approval_code[16];
     char approval_url[200]; // to type
     char approval_link[300]; // for the QR code
-
-    // Remote access
-    bool remote_on;
-    char remote_code[7];
-    int remote_viewers;
 } store_t;
 
 typedef struct {

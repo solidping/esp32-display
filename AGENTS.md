@@ -16,9 +16,8 @@ Firmware (C, ESP-IDF, LVGL) of a status display for SolidPing (`../solidping`). 
 
 - The task of the interface holds the state lock while LVGL runs: a `plat_*` call never blocks.
 - The WebSocket only says that something changed: refetch over REST. Never green without a live connection.
-- Never log a Wi-Fi password, a token or the remote access code.
-- Remote access is off by default and always asks for its code. The network never gets a command that the screen does not offer.
-- Text from the server or the network goes through `textContent` in `main/remote.html`, never `innerHTML`.
+- Never log a Wi-Fi password or a token.
+- `main/remote.c` has no authentication: it is only in a test build (`TEST=1`), never in a release, in CI's `firmware-fnk0104` or on by default.
 - Never copy code from Freenove's repository: its license (CC BY-NC-SA) does not allow it here.
 - Fonts hold a limited set of characters: `scripts/fonts.sh` makes them.
 - Never name a real company: use `acme`. PR titles are conventional commits.
@@ -26,5 +25,5 @@ Firmware (C, ESP-IDF, LVGL) of a status display for SolidPing (`../solidping`). 
 ## Commands
 
 - `make build`, `make screens` (look at the PNG of every screen you change), `make test-unit`, `make test`. Need Docker, except `screens` and `test-unit`.
-- `make build BOARD=qemu && test/qemu.sh`, then `scripts/remote.py` to drive the emulator by hand.
+- `make build BOARD=qemu && test/qemu.sh`, then `scripts/remote.py` (console: port 8073, network: `http://127.0.0.1:8072`) to drive the emulator by hand.
 - Releasing: merge the `chore(release): vX.Y.Z` PR of release-please. Never set the version by hand.

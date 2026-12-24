@@ -22,7 +22,7 @@ text_font font_sm 14 500
 	--font "$INTER/inter-latin-700-normal.woff" --symbols '0123456789k+–' -o ui/fonts/font_num.c
 
 SMALL="circle-x circle-check triangle-alert circle-alert circle-dashed clock flame megaphone check-check bell-ring wifi-off
-cloud-off key-round eye eye-off volume-2 volume-x sun settings info server monitor-smartphone chevron-left chevron-right x
+cloud-off key-round eye eye-off volume-2 volume-x sun settings info server chevron-left chevron-right x
 refresh-cw wifi wifi-high wifi-low wifi-zero lock arrow-big-up delete log-out"
 LARGE="circle-check circle-dashed clock wifi-off cloud-off key-round circle-x log-out"
 cat >"$WORK/icons.cjs" <<'JS'

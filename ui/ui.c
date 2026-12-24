@@ -33,7 +33,6 @@ static const page_info_t PAGE[PAGES] = {
     [PAGE_WIFI] = {page_wifi, true},
     [PAGE_SOLIDPING] = {page_solidping, true},
     [PAGE_SIGN_OUT] = {page_sign_out, false},
-    [PAGE_REMOTE] = {page_remote, true},
     [PAGE_ABOUT] = {page_about, true},
     [PAGE_ACCESS_LOST] = {page_access_lost, false},
     [PAGE_NETWORKS] = {page_networks, true},
@@ -72,7 +71,6 @@ static struct {
 } s_rows[LISTED_MAX * 2];
 static int s_rows_count;
 
-static lv_obj_t *s_eye;
 static int64_t s_save_at_ms;
 static int s_try;
 static int64_t s_try_until_ms;
@@ -405,13 +403,6 @@ static void drive_led(const store_t *store, int64_t now)
     }
 }
 
-static void show_eye(const store_t *store)
-{
-    uint32_t color = alert_is_open() && alert_color() != C_OK ? (alert_color() == C_DOWN ? C_WHITE : C_BG) : C_PRIMARY;
-    lv_obj_set_style_text_color(s_eye, lv_color_hex(color), 0);
-    lv_obj_set_flag(s_eye, LV_OBJ_FLAG_HIDDEN, store->remote_viewers == 0);
-}
-
 // Starts what the new page needs, and stops what the one before it needed.
 static void enter(void)
 {
@@ -459,7 +450,6 @@ static void tick(lv_timer_t *timer)
         }
         draw();
     }
-    show_eye(store);
     drive_backlight(store, now);
     drive_led(store, now);
     if (s_save_at_ms != 0 && now >= s_save_at_ms) {
@@ -480,8 +470,6 @@ void ui_init(const prefs_t *prefs)
     lv_obj_t *screen = lv_screen_active();
     set_fill(screen, C_BG);
     lv_obj_remove_flag(screen, LV_OBJ_FLAG_SCROLLABLE);
-    s_eye = icon(lv_layer_sys(), 244, 10, C_PRIMARY, ICON_EYE);
-    lv_obj_add_flag(s_eye, LV_OBJ_FLAG_HIDDEN);
     ui_home(PAGE_BOOT);
     s_seen = plat_store()->version - 1;
     lv_timer_create(tick, TICK_MS, NULL);

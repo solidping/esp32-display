@@ -13,8 +13,6 @@ typedef struct {
     char server[201];
     char token[TOKEN_SIZE]; // empty: not signed in
     char org_name[80];
-    bool remote_on;
-    char remote_code[7];
     // New fields go at the end, and 0 must be their default: a display keeps the settings an older firmware saved.
 } settings_t;
 

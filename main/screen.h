@@ -13,5 +13,5 @@
 void screen_init(const prefs_t *prefs);
 
 unsigned screen_frame(void);             // goes up with each change of the picture
-unsigned screen_copy(uint16_t *pixels);  // returns the frame it copied
+void screen_copy(uint16_t *pixels);
 void screen_touch(int x, int y, bool down); // a finger that is not there. The real one wins.

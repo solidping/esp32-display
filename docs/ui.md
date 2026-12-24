@@ -14,7 +14,7 @@
 ```
 Overview ─ tap incidents panel ─> Open incidents ─ tap row ─> Incident #42
          ─ tap failing panel ───> Failing checks ─ tap row ─> Check
-         ─ tap gear ────────────> Settings ─> Sound | Brightness | Wi-Fi | SolidPing | Remote access | About
+         ─ tap gear ────────────> Settings ─> Sound | Brightness | Wi-Fi | SolidPing | About
 Alert (over anything) ─ Details ─> Incident #43     (back from there: Overview)
                       ─ View all > Open incidents   (back from there: Overview)
 Setup: Choose a network > Password > Connecting > Server > Approve access > Overview
@@ -36,7 +36,7 @@ From the dashboard's `.dark` block. Use the **Code** column: these values lose n
 | `input` | #2A354A | **#29344A** | Text field, keys, slider track, pressed panel |
 | `fg` | #EDF2F9 | **#EFF3F7** | Main text |
 | `muted` | #92A0B1 | **#94A2B5** | Secondary text, idle icons (6.6:1 on panel) |
-| `primary` | #57A8FF | **#5AAAFF** | Slider, focus border, remote viewer eye |
+| `primary` | #57A8FF | **#5AAAFF** | Slider, focus border |
 | `primary_fill` | #2867E4 | **#2965E7** | Main button, switch on (white text) |
 | `down` | #F14D4C | **#EF4D4A** | Down: icon, number, word |
 | `down_fill` | err 80% | **#C64142** | Solid incident block (white text, 5.0:1) |
@@ -77,9 +77,9 @@ Two sizes: **20** (all) and **64** (`circle-check circle-dashed clock wifi-off c
 | SLO burn | `flame` | Declared by a person | `megaphone` |
 | Acknowledged | `check-check` | New incident | `bell-ring` |
 | No Wi-Fi | `wifi-off` | Server unreachable | `cloud-off` |
-| Not signed in | `key-round` | Remote viewer, show password | `eye` (`eye-off` = hide) |
+| Not signed in | `key-round` | Show password | `eye` (`eye-off` = hide) |
 | Sound (settings row), sound off | `volume-2`, `volume-x` | Brightness | `sun` |
-| Settings, About | `settings`, `info` | Server, remote access | `server`, `monitor-smartphone` |
+| Settings, About | `settings`, `info` | Server | `server` |
 | Back, open, close | `chevron-left`, `chevron-right`, `x` | Rescan | `refresh-cw` |
 | Wi-Fi strength | `wifi` ≥ -60 dBm, `wifi-high` ≥ -70, `wifi-low` ≥ -80, `wifi-zero` | Protected | `lock` |
 | Shift, erase | `arrow-big-up`, `delete` | Sign out | `log-out` |
@@ -103,8 +103,6 @@ Two sizes: **20** (all) and **64** (`circle-check circle-dashed clock wifi-off c
 
 **Header** (all screens but the overview, alert and messages): 0,0,320,40. Back icon 14,10,20,20. Title `lg` `fg` 44,8,196,24. Optional right text `lg` `muted`, right edge at 312. Content starts at y 44 and is 196 high.
 
-**Remote viewer eye:** `eye` at 244,10,20,20 in `primary`, on `lv_layer_sys`, not clickable, on every screen while a viewer is connected. In white on a red alert, in `bg` on an orange one. Nothing else is ever drawn in 244-264 of the top 40 px, except the banner's fill and long keyboard titles, which shrink to w 196.
-
 ## 5. Screens
 ### 5.1 Overview
 **Top bar** 0,0,320,40, no background:
@@ -112,9 +110,8 @@ Two sizes: **20** (all) and **64** (`circle-check circle-dashed clock wifi-off c
 | Element | Box | Style |
 |---|---|---|
 | Live dot | 12,16,8,8 circle | `ok` |
-| Text | 26,11,186,18 | `sm` `muted`: `Live · {organization name}` |
-| Sound off | 216,10,20,20 | `volume-x` `muted`, only when sound is off |
-| Eye | 244,10,20,20 | see above |
+| Text | 26,11,210,18 | `sm` `muted`: `Live · {organization name}` |
+| Sound off | 244,10,20,20 | `volume-x` `muted`, only when sound is off |
 | Gear | 286,10,20,20, hit 272,0,48,42 | `settings` `muted` |
 
 **State A, all clear** (0 open incidents, 0 failing, 0 no data):
@@ -210,7 +207,7 @@ Header `Incident #42` or `Check`. Scrolling column 0,44,320,196, text x 16, w 28
 **Full alert**, 0,0,320,240 on `lv_layer_top`, solid `down_fill` with white text, or `degraded` with `bg` text:
 
 ```
- [bell] New incident                 (eye)     icon 16,10  lg 44,8,196,24
+ [bell] New incident                           icon 16,10  lg 44,8,196,24
  Paris - Base de                               xl 16,44,288,68 wrap 2 lines
  données
  (x) Down · Paris · #43                        icon 16,120  md 44,120,260,20
@@ -234,7 +231,6 @@ Header `Settings`. List like 5.2, rows h 52: icon rel 12,16 `muted`; label `md` 
 | `Brightness` | `40%, 100% in an incident` |
 | `Wi-Fi` | `acme-office` |
 | `SolidPing` | `solidping.io · acme` |
-| `Remote access` | `Off` / `On` / `On, 1 viewer` |
 | `About` | `Version 1.0.0` |
 
 **Sound.** Card 8,48,304,52: `Sound` `md` at x 20, switch 248,60,52,28; the whole card toggles. Card 8,104,304,88: `Level` at 20,114, value `50%` right-aligned to 300,114; slider track 24,158,272,8, knob 28 px, touch band 44 px (`lv_obj_set_ext_click_area` 18). Off: slider card at 40% opacity and inert. Note `sm` `muted` 16,200,288,18: `Played once when you let go of the slider.`
@@ -244,8 +240,6 @@ Header `Settings`. List like 5.2, rows h 52: icon rel 12,16 `muted`; label `md` 
 **Wi-Fi.** Rows as in 5.3 from y 48: `Network`, `Signal` (Strong ≥ -60, Good ≥ -70, Weak), `Address`. Button 8,188,304,44 `Change network`: opens the setup list with a back arrow. The current network is kept until the new one has worked.
 
 **SolidPing.** Rows: `Server`, `Organization`, `Updates` (`Live`, `Every 30 s`, `Not live`). Button 8,188,304,44, `panel` background, `down` text: `Sign out`. It opens a message (5.7): `log-out`, `Sign out of acme?`, `This display shows nothing until someone approves it again. Your checks keep running.`, `Cancel` / `Sign out` (`down_fill`). Wi-Fi is kept. Changing the server = sign out, then setup from the server step.
-
-**Remote access.** Switch card 8,48,304,52 as above. When on, card 8,104,304,84: `Address` `sm` `muted` 20,113,h 24 with `http://192.168.1.42` `lg` right-aligned to 300; `Code` 20,146,h 34 with `482 913` `xl` right-aligned to 300. Note `sm` `muted` 16,196,288,36: `Anyone on this network who has the code can see and touch this screen.` When off: only the note, at y 108.
 
 **About.** Logo 48x48 at 16,52; `SolidPing display` `lg` 76,64. Rows from y 108: `Version`, `Address`, `Uptime`, `Free memory` (`5.1 MB`), `Server version`. Scrolls.
 
@@ -378,16 +372,16 @@ PWM scaled by the current screen brightness. First match wins:
 - Details of a check that recovers: status `circle-check` `ok` `Up`, `for <1 min`, page stays. Deleted (404): `muted` `This check no longer exists.` in the message block.
 - The websocket only says that something changed: refetch the counts and the list concerned, at most once per second.
 
-### 6.8 Remote access
-- `http://<address>` asks for the code, then shows the live screen and sends touches. Code: 6 random digits, new each time the switch is turned on. It survives a reboot, like the switch. 5 wrong codes: refused for 60 s.
-- Two viewers at most. A remote touch and a finger at once: the finger wins.
-- The connection is plain HTTP: passwords typed remotely travel in clear on the local network.
+### 6.8 Tests from a computer
+- `scripts/remote.py` shows the screen and touches it: over USB on any display, over the network on a test build only (`make build TEST=1`), where nothing asks for a code. Nobody else gets a remote view: no page, no setting.
+- A remote touch and a finger at once: the finger wins.
+- A test build says so in Settings and About: `Version 1.0.0-test`.
 
 ## 7. Mockups to render
 Organization `acme`, 128 checks unless stated.
 
 1. `overview-clear`: 125 up, 3 warnings.
-2. `overview-incident`: 3 open (2 not acknowledged), first `Paris - Base de données`, Down, 12 min, Paris; 12 failing, 1 no data; sound off, viewer connected.
+2. `overview-incident`: 3 open (2 not acknowledged), first `Paris - Base de données`, Down, 12 min, Paris; 12 failing, 1 no data; sound off.
 3. `overview-incident-acked`: 1 open, acknowledged, `Checkout API`, Degraded, 3 h 5 min; 1 failing.
 4. `overview-extreme`: 128 incidents, 1204 failing (`1k+`) of 3000.
 5. `overview-failing`: 0 incidents, 88 failing of 3000, 12 no data, first an 80-character name.
@@ -403,9 +397,8 @@ Organization `acme`, 128 checks unless stated.
 15. `alert-burst`: 12 new, orange.
 16. `alert-banner`: over the check details of 13.
 17. `settings-brightness`: 40% and 100%.
-18. `settings-remote`: on, `http://192.168.1.42`, `482 913`, viewer connected.
-19. `setup-password`: `acme-office`, lower-case keyboard, 10 characters, last one visible.
-20. `setup-approve`: `K7QF-2MXP`, `solidping.io/d/device`.
+18. `setup-password`: `acme-office`, lower-case keyboard, 10 characters, last one visible.
+19. `setup-approve`: `K7QF-2MXP`, `solidping.io/d/device`.
 
 ## 8. Choices the owner may want to overrule
 1. Sound is on at 50% out of the box.
@@ -418,6 +411,5 @@ Organization `acme`, 128 checks unless stated.
 8. Degraded is orange here (yellow in the dashboard), so that it differs from a warning at a distance.
 9. The alert closes by itself after 60 s. After a recent touch it is only a banner.
 10. Back to the overview after 2 minutes without a touch.
-11. Remote access stays on, with the same code, until switched off, even across reboots.
-12. The approval page of the server preselects 90 days, so the display asks people to pick "No expiration". Better: have the server preselect it for a display.
-13. The logo is absent from the overview, because its crimson reads as red from afar.
+11. The approval page of the server preselects 90 days, so the display asks people to pick "No expiration". Better: have the server preselect it for a display.
+12. The logo is absent from the overview, because its crimson reads as red from afar.

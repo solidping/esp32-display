@@ -4,6 +4,10 @@ menu "SolidPing display"
         string "Server proposed by the setup"
         default "https://solidping.io"
 
+    config DISPLAY_REMOTE
+        bool "Screen and touch over the network, without authentication (tests only)"
+        default n
+
     config DISPLAY_QEMU
         bool "Runs in QEMU, without screen, radio or speaker (tests only)"
         default n

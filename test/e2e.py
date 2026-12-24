@@ -94,9 +94,9 @@ def type_text(display, text):
         display.tap(*KEYS[key])
 
 
-def refused(display, code):
+def refused(path):
     try:
-        remote.Network(display.address, code).status()
+        urllib.request.build_opener(urllib.request.ProxyHandler({})).open(REMOTE + path, timeout=10)
     except urllib.error.HTTPError as error:
         return error.code
     return None
@@ -136,12 +136,11 @@ def main():
     check("counts the open incidents", console.status()["openIncidents"] == incidents)
     picture(console, "05-overview")
 
-    # Remote access, over HTTP.
-    line = console.ask("remote on", lambda line: "code" in line)[-1]
-    display = remote.Network(REMOTE, line.split()[-1])
-    time.sleep(1)
-    check("refuses a wrong code", refused(display, "000000" if display.code != "000000" else "111111") == 401)
-    check("answers with the code", display.status()["organization"] != "")
+    # A test build answers over the network, but not to a browser.
+    display = remote.Network(REMOTE)
+    check("refuses a browser", refused("/status") == 403 and refused("/screen.png") == 403)
+    check("answers over the network", display.status()["organization"] != "")
+    check("gives its log over USB", "display: version" in console.log())
     picture(display, "06-remote")
 
     # The lists.
@@ -151,6 +150,7 @@ def main():
     time.sleep(1)
     picture(display, "08-incidents-scrolled")
     display.tap(20, 20)
+    time.sleep(0.5)
     display.tap(300, 20)
     picture(display, "09-settings")
     display.tap(20, 20)
@@ -176,10 +176,6 @@ def main():
     check("dismisses the alert", picture(display, "13-dismissed") != alert)
     api.call("POST", f"/orgs/test/incidents/{incident['uid']}/resolve", {})
     until("forgets a resolved incident", lambda: display.status()["openIncidents"] == incidents, 5)
-
-    for _ in range(5):
-        last = refused(display, "999999" if display.code != "999999" else "111111")
-    check("refuses everyone after five wrong codes", last == 401 and refused(display, display.code) == 429)
 
     # What was set up survives a power cut.
     console.ask("restart", lambda line: "Calling app_main" in line)

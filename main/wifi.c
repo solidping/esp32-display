@@ -71,7 +71,7 @@ void wifi_init(void)
     ESP_ERROR_CHECK(esp_wifi_set_storage(WIFI_STORAGE_RAM));
     ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_STA));
     ESP_ERROR_CHECK(esp_wifi_start());
-    // A sleeping radio answers up to 300 ms late, which a remote viewer feels. The display is on USB power.
+    // A sleeping radio answers up to 300 ms late. The display is on USB power.
     ESP_ERROR_CHECK(esp_wifi_set_ps(WIFI_PS_NONE));
 }
 

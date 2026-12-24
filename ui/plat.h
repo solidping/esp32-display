@@ -32,7 +32,6 @@ void plat_ask_access_cancel(void);
 void plat_sign_out(void);
 
 void plat_open_check(const char *uid); // keeps store.details up to date. NULL: no check is open.
-void plat_remote(bool on);
 
 const char *plat_version(void);
 int plat_free_memory(void);

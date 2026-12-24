@@ -8,14 +8,13 @@ open incidents and failing checks, live, with a sound when something breaks.
 | ![All clear](docs/screens/overview-clear.png) | ![Open incidents](docs/screens/overview-incident.png) | ![A new incident](docs/screens/alert.png) |
 | ![The list of incidents](docs/screens/incidents.png) | ![The list of checks](docs/screens/checks.png) | ![Settings](docs/screens/settings.png) |
 
-Status: prototype. It runs in an emulator against a real SolidPing server. **It has not run on the board yet**: the
-direction of the touch, the colours, the sound and the LED are still to be checked there.
+Status: prototype. It runs in an emulator against a real SolidPing server. It also starts on the
+real board, where the colours, the sound and the LED are still to be checked.
 
 - The number of open incidents and of failing checks, a list of each, and the details of every line.
 - Live over a permanent WebSocket. The screen says so when it is not live, and never shows green without proof.
 - A new incident takes the whole screen and plays a sound, with its own volume in the settings.
 - Two brightness levels: normal, and while an incident is open.
-- Remote access, off by default: the live screen in a browser, with clicks sent as touches.
 
 ## Board
 
@@ -41,20 +40,6 @@ there, otherwise the display asks again after 90 days.
 
 It only reads. Its access can be revoked from SolidPing, among the API tokens. Tested with SolidPing 0.78.
 
-## Look at it from somewhere else
-
-Settings, Remote access: switch it on, then open the address it shows and type the code. The connection is plain HTTP,
-for a local network only: a password typed there can be read by others on that network.
-
-From a terminal, over the network or over USB:
-
-```bash
-scripts/remote.py http://192.168.1.42 482913 shot screen.png tap 100 60 wait 1 shot details.png
-scripts/remote.py /dev/cu.usbmodem1101 status
-```
-
-The USB console has no code: whoever holds the cable holds the display.
-
 ## Develop
 
 | Command | |
@@ -62,6 +47,15 @@ The USB console has no code: whoever holds the cable holds the display.
 | `make build` | The firmware, in `dist/` |
 | `make screens` | Every screen as a PNG in `build-host/screens/`, drawn on the computer by the code of the display |
 | `make test` | Unit tests, then the firmware in QEMU against a real SolidPing server, driven by touches |
+
+`scripts/remote.py` takes pictures of a display and touches it, for tests. Over USB it works with any display: whoever
+holds the cable holds the display. Over the network it needs a test build, `make build TEST=1`, which anyone on the
+network can see and touch: never leave one in use.
+
+```bash
+scripts/remote.py /dev/cu.usbmodem1101 shot screen.png tap 100 60 wait 1 shot details.png
+scripts/remote.py http://192.168.1.42 status log
+```
 
 What each screen shows and why: [docs/ui.md](docs/ui.md).
 

@@ -35,9 +35,6 @@ void page_settings(lv_obj_t *root)
     setting(area, &y, ICON_WIFI, "Wi-Fi", store->ssid, PAGE_WIFI);
     snprintf(value, sizeof(value), "%s · %s", without_scheme(store->server), store->org_name);
     setting(area, &y, ICON_SERVER, "SolidPing", value, PAGE_SOLIDPING);
-    snprintf(value, sizeof(value), "On, %d viewer%s", store->remote_viewers, store->remote_viewers == 1 ? "" : "s");
-    setting(area, &y, ICON_MONITOR_SMARTPHONE, "Remote access",
-            !store->remote_on ? "Off" : store->remote_viewers > 0 ? value : "On", PAGE_REMOTE);
     snprintf(value, sizeof(value), "Version %s", plat_version());
     setting(area, &y, ICON_INFO, "About", value, PAGE_ABOUT);
     box(area, 0, y, 1, 4);
@@ -207,32 +204,6 @@ void page_sign_out(lv_obj_t *root)
             "This display shows nothing until someone approves it again. Your checks keep running.");
     button(root, 8, 188, 148, 44, BUTTON_PLAIN, "Cancel", on_back, NULL);
     button(root, 164, 188, 148, 44, BUTTON_DANGER, "Sign out", on_sign_out, NULL);
-}
-
-static void on_remote(lv_event_t *event)
-{
-    plat_remote(!plat_store()->remote_on);
-}
-
-void page_remote(lv_obj_t *root)
-{
-    const store_t *store = plat_store();
-    header(root, "Remote access");
-    switch_card(root, "Remote access", store->remote_on, on_remote);
-    static const char *const note = "Anyone on this network who has the code can see and touch this screen.";
-    if (!store->remote_on) {
-        paragraph(root, 16, 108, 288, 3, &font_sm, C_MUTED, note);
-        return;
-    }
-    lv_obj_t *card = panel(root, 8, 104, 304, 84, C_PANEL);
-    char value[32];
-    text(card, 12, 9, 60, 24, &font_sm, C_MUTED, "Address");
-    snprintf(value, sizeof(value), "http://%s", store->online ? store->address : "…");
-    align_right(text(card, 72, 9, 220, 24, &font_lg, C_FG, value));
-    text(card, 12, 42, 60, 34, &font_sm, C_MUTED, "Code");
-    snprintf(value, sizeof(value), "%.3s %s", store->remote_code, store->remote_code + 3);
-    align_right(text(card, 92, 42, 200, 34, &font_xl, C_FG, value));
-    paragraph(root, 16, 196, 288, 2, &font_sm, C_MUTED, note);
 }
 
 void page_about(lv_obj_t *root)

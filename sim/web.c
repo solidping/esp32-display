@@ -82,13 +82,6 @@ void plat_open_check(const char *uid)
     }
 }
 
-void plat_remote(bool on)
-{
-    fake_store.remote_on = on;
-    strcpy(fake_store.remote_code, "482913");
-    fake_store.version++;
-}
-
 static void calm(void)
 {
     fake_store.board = (board_t){0};

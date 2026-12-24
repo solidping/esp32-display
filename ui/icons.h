@@ -22,7 +22,6 @@
 #define ICON_SETTINGS "\xee\x85\x94"
 #define ICON_INFO "\xee\x83\xb9"
 #define ICON_SERVER "\xee\x85\x93"
-#define ICON_MONITOR_SMARTPHONE "\xee\x8e\xa2"
 #define ICON_CHEVRON_LEFT "\xee\x81\xae"
 #define ICON_CHEVRON_RIGHT "\xee\x81\xaf"
 #define ICON_X "\xee\x86\xb2"

@@ -6,12 +6,18 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - name: firmware-fnk0104
+          - name: firmware-fnk0104-test
+            test: 1
     steps:
       - uses: actions/checkout@v7
-      - run: make build
+      - run: make build TEST=${{ matrix.test }}
       - uses: actions/upload-artifact@v7
         with:
-          name: firmware-fnk0104
+          name: ${{ matrix.name }}
           path: dist/*.bin
           if-no-files-found: error
   screens:

@@ -83,9 +83,9 @@ static void top_bar(lv_obj_t *root, const store_t *store, bool stale)
         lv_obj_t *dot = panel(root, 12, 16, 8, 8, dots[store->link]);
         lv_obj_set_style_radius(dot, LV_RADIUS_CIRCLE, 0);
         snprintf(value, sizeof(value), "%s · %s", words[store->link], store->org_name);
-        text(root, 26, 11, 186, 18, &font_sm, store->link == LINK_DOWN ? C_WARN : C_MUTED, value);
+        text(root, 26, 11, 210, 18, &font_sm, store->link == LINK_DOWN ? C_WARN : C_MUTED, value);
         if (!ui_prefs.sound) {
-            icon(root, 216, 10, C_MUTED, ICON_VOLUME_X);
+            icon(root, 244, 10, C_MUTED, ICON_VOLUME_X);
         }
     }
     icon(root, 286, 10, stale ? C_WARN : C_MUTED, ICON_SETTINGS);

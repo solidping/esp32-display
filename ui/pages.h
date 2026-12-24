@@ -22,7 +22,6 @@ typedef enum {
     PAGE_WIFI,
     PAGE_SOLIDPING,
     PAGE_SIGN_OUT,
-    PAGE_REMOTE,
     PAGE_ABOUT,
     PAGE_ACCESS_LOST,
     PAGE_NETWORKS, // the first page of the setup: all those after it belong to it
@@ -48,7 +47,6 @@ void page_brightness(lv_obj_t *root);
 void page_wifi(lv_obj_t *root);
 void page_solidping(lv_obj_t *root);
 void page_sign_out(lv_obj_t *root);
-void page_remote(lv_obj_t *root);
 void page_about(lv_obj_t *root);
 void page_access_lost(lv_obj_t *root);
 void page_networks(lv_obj_t *root);

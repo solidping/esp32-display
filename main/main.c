@@ -1,3 +1,4 @@
+#include <stdio.h>
 #include <string.h>
 #include <time.h>
 
@@ -15,6 +16,7 @@
 #include "plat.h"
 #include "remote.h"
 #include "screen.h"
+#include "sdkconfig.h"
 #include "settings.h"
 #include "setup.h"
 #include "state.h"
@@ -36,7 +38,13 @@ int64_t plat_time(void)
 
 const char *plat_version(void)
 {
+#ifdef CONFIG_DISPLAY_REMOTE
+    static char version[40];
+    snprintf(version, sizeof(version), "%s-test", esp_app_get_description()->version);
+    return version;
+#else
     return esp_app_get_description()->version;
+#endif
 }
 
 int plat_free_memory(void)
@@ -49,9 +57,7 @@ static void load_state(void)
     strcpy(state.ssid, settings.ssid);
     strcpy(state.server, settings.server);
     strcpy(state.org_name, settings.org_name);
-    strcpy(state.remote_code, settings.remote_code);
     state.signed_in = settings.token[0] != '\0';
-    state.remote_on = settings.remote_on;
 }
 
 static void watch_network(void)
@@ -91,10 +97,12 @@ void app_main(void)
     link_init();
     screen_init(&prefs); // after what the interface asks things from
     console_init();
+#ifdef CONFIG_DISPLAY_REMOTE
+    remote_init();
+#endif
 
     while (true) {
         watch_network();
-        remote_tick();
         vTaskDelay(pdMS_TO_TICKS(TICK_MS));
     }
 }

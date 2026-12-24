@@ -24,7 +24,7 @@ typedef struct {
     bool down;
 } touch_t;
 
-static BIG uint16_t s_picture[SCREEN_PIXELS]; // what the screen shows, for remote access
+static BIG uint16_t s_picture[SCREEN_PIXELS]; // what the screen shows, for screen_copy
 static volatile unsigned s_frame;
 static SemaphoreHandle_t s_drawn;
 static QueueHandle_t s_touches;
@@ -130,13 +130,11 @@ unsigned screen_frame(void)
     return s_frame;
 }
 
-unsigned screen_copy(uint16_t *pixels)
+void screen_copy(uint16_t *pixels)
 {
     state_lock(); // the interface draws under it
     memcpy(pixels, s_picture, sizeof(s_picture));
-    unsigned frame = s_frame;
     state_unlock();
-    return frame;
 }
 
 void screen_touch(int x, int y, bool down)

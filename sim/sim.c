@@ -37,7 +37,6 @@ void plat_ask_access(void) {}
 void plat_ask_access_cancel(void) {}
 void plat_sign_out(void) {}
 void plat_open_check(const char *uid) {}
-void plat_remote(bool on) {}
 
 static uint32_t get_tick(void) { return s_ms; }
 
@@ -133,7 +132,6 @@ static void overview_incident(void)
     fake_store.board.checks[CHECK_DOWN] = 12;
     fake_store.board.checks[CHECK_NO_DATA] = 1;
     fake_store.board.checks[CHECK_UP] = 115;
-    fake_store.remote_viewers = 1;
 }
 
 static void overview_acknowledged(void)
@@ -264,14 +262,6 @@ static void sign_out(void)
     tap(160, 210);
 }
 
-static void settings_remote(void)
-{
-    fake_store.remote_on = true;
-    fake_store.remote_viewers = 1;
-    strcpy(fake_store.remote_code, "482913");
-    open_settings(4);
-}
-
 static void boot(void) { fake_store.loaded = false; }
 
 static void access_lost(void)
@@ -336,7 +326,6 @@ static const struct {
     {"settings-wifi", settings_wifi},
     {"settings-solidping", settings_solidping},
     {"settings-sign-out", sign_out},
-    {"settings-remote", settings_remote},
     {"settings-about", settings_about},
     {"boot", boot},
     {"access-lost", access_lost},
