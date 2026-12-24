@@ -14,6 +14,10 @@
 #define LED_RED 0xff0000
 #define LED_ORANGE 0xff5000
 #define LED_VIOLET 0x6000ff
+#define LED_BLUE 0x0000ff
+#define LED_CYAN 0x00ffff
+#define LED_WHITE 0xffffff
+#define UPDATE_COLOR_MS 500 // faster is a risk for people with photosensitive epilepsy
 
 typedef struct {
     void (*draw)(lv_obj_t *root);
@@ -33,7 +37,9 @@ static const page_info_t PAGE[PAGES] = {
     [PAGE_WIFI] = {page_wifi, true},
     [PAGE_SOLIDPING] = {page_solidping, true},
     [PAGE_SIGN_OUT] = {page_sign_out, false},
+    [PAGE_UPDATES] = {page_updates, true},
     [PAGE_ABOUT] = {page_about, true},
+    [PAGE_INSTALLING] = {page_installing, true},
     [PAGE_ACCESS_LOST] = {page_access_lost, false},
     [PAGE_NETWORKS] = {page_networks, true},
     [PAGE_NETWORK_NAME] = {page_network_name, false},
@@ -312,7 +318,18 @@ static void draw(void)
 static void route(const store_t *store)
 {
     page_t page = ui_page();
-    if (store->access_lost && page < PAGE_ACCESS_LOST) {
+    if (store->update.installing) {
+        if (page != PAGE_INSTALLING) {
+            ui_home(PAGE_INSTALLING);
+        }
+    } else if (page == PAGE_INSTALLING) { // it failed
+        ui_home(PAGE_BOOT);
+        if (store->signed_in && store->loaded) {
+            ui_home(PAGE_OVERVIEW);
+            ui_open(PAGE_SETTINGS, NULL);
+            ui_open(PAGE_UPDATES, NULL);
+        }
+    } else if (store->access_lost && page < PAGE_ACCESS_LOST) {
         ui_home(PAGE_ACCESS_LOST);
     } else if (page == PAGE_BOOT) {
         if (store->ssid[0] == '\0') {
@@ -329,7 +346,8 @@ static void route(const store_t *store)
 static void go_home_when_idle(const store_t *store)
 {
     page_t page = ui_page();
-    if (!store->signed_in || page == PAGE_BOOT || page == PAGE_OVERVIEW || page == PAGE_ACCESS_LOST) {
+    if (!store->signed_in || page == PAGE_BOOT || page == PAGE_OVERVIEW || page == PAGE_INSTALLING ||
+        page == PAGE_ACCESS_LOST) {
         return;
     }
     if (lv_display_get_inactive_time(NULL) >= (page >= PAGE_NETWORKS ? IDLE_TYPING_MS : IDLE_MS)) {
@@ -391,10 +409,23 @@ static uint32_t board_led(const board_t *board)
     return scaled(red ? LED_RED : orange ? LED_ORANGE : 0, waiting ? 100 : 25);
 }
 
+static int update_phase(int64_t now)
+{
+    return now / UPDATE_COLOR_MS % 3;
+}
+
+uint32_t ui_update_color(void)
+{
+    static const uint32_t colors[] = {LED_BLUE, LED_CYAN, LED_WHITE};
+    return colors[update_phase(plat_uptime_ms())];
+}
+
 static void drive_led(const store_t *store, int64_t now)
 {
     uint32_t color = 0;
-    if (ui_page() >= PAGE_NETWORKS || ui_page() == PAGE_BOOT) {
+    if (ui_page() == PAGE_INSTALLING && !alert_is_open()) {
+        color = ui_update_color();
+    } else if (ui_page() >= PAGE_NETWORKS || ui_page() == PAGE_BOOT) {
         color = 0;
     } else if (store->access_lost || ui_stale()) {
         color = now / 1000 % 4 == 0 ? LED_VIOLET : 0;
@@ -448,6 +479,9 @@ static void tick(lv_timer_t *timer)
         }
     }
     s_dirty |= PAGE[ui_page()].follows && (now - s_drawn_ms >= DURATIONS_MS || ui_stale() != s_was_stale);
+    if (ui_page() == PAGE_INSTALLING && update_phase(now) != update_phase(s_drawn_ms)) {
+        s_now = true;
+    }
     alert_tick();
     route(store);
     go_home_when_idle(store);

@@ -12,9 +12,11 @@
 #include "freertos/task.h"
 #include "log.h"
 #include "mbedtls/base64.h"
+#include "plat.h"
 #include "png.h"
 #include "screen.h"
 #include "settings.h"
+#include "state.h"
 #include "status.h"
 
 #define STEP_MS 30 // between two points of a swipe: as often as the interface reads the finger
@@ -109,6 +111,11 @@ static void handle(const char *line)
         log_answer("ok\n");
     } else if (strcmp(line, "log") == 0) {
         print_log();
+    } else if (strcmp(line, "update") == 0) {
+        state_lock();
+        plat_update();
+        state_unlock();
+        log_answer("ok\n");
     } else if (strcmp(line, "erase") == 0) {
         log_answer("erasing the settings\n");
         settings_erase();
@@ -116,7 +123,7 @@ static void handle(const char *line)
     } else if (strcmp(line, "restart") == 0) {
         esp_restart();
     } else {
-        log_answer("status | screen | tap x y | swipe x1 y1 x2 y2 | log | erase | restart\n");
+        log_answer("status | screen | tap x y | swipe x1 y1 x2 y2 | log | update | erase | restart\n");
     }
 }
 

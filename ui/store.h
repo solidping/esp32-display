@@ -111,6 +111,15 @@ typedef struct {
 } network_t;
 
 typedef struct {
+    bool possible;    // false for a build that does not update itself
+    bool automatic;   // without being asked
+    step_t step;      // STEP_DONE: this is the latest version. STEP_REFUSED: the new one could not be installed.
+    bool installing;  // the display restarts at the end
+    char version[32]; // the one that is or was being installed
+    int percent;
+} update_t;
+
+typedef struct {
     unsigned version; // goes up with every change that can be seen
 
     // Wi-Fi
@@ -132,6 +141,8 @@ typedef struct {
     bool loaded;      // board was filled at least once
     board_t board;
     check_details_t details;
+
+    update_t update;
 
     // Setup, one step at a time
     step_t scan;

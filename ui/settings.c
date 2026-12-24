@@ -35,6 +35,9 @@ void page_settings(lv_obj_t *root)
     setting(area, &y, ICON_WIFI, "Wi-Fi", store->ssid, PAGE_WIFI);
     snprintf(value, sizeof(value), "%s · %s", without_scheme(store->server), store->org_name);
     setting(area, &y, ICON_SERVER, "SolidPing", value, PAGE_SOLIDPING);
+    const update_t *update = &store->update;
+    setting(area, &y, ICON_REFRESH_CW, "Updates",
+            !update->possible ? "Not in this build" : update->automatic ? "Automatic" : "When you ask", PAGE_UPDATES);
     snprintf(value, sizeof(value), "Version %s", plat_version());
     setting(area, &y, ICON_INFO, "About", value, PAGE_ABOUT);
     box(area, 0, y, 1, 4);
@@ -179,12 +182,12 @@ void page_wifi(lv_obj_t *root)
 void page_solidping(lv_obj_t *root)
 {
     const store_t *store = plat_store();
-    static const char *const updates[] = {"Not live", "Live", "Every 30 s"};
+    static const char *const links[] = {"Not live", "Live", "Every 30 s"};
     header(root, "SolidPing");
     int y = 48;
     info(root, &y, "Server", without_scheme(store->server));
     info(root, &y, "Organization", store->org_name);
-    info(root, &y, "Updates", updates[ui_stale() ? LINK_DOWN : store->link]);
+    info(root, &y, "Connection", links[ui_stale() ? LINK_DOWN : store->link]);
     lv_obj_t *out = button(root, 8, 188, 304, 44, BUTTON_PLAIN, "Sign out", on_open, (void *)PAGE_SIGN_OUT);
     lv_obj_set_style_text_color(lv_obj_get_child(out, 0), lv_color_hex(C_DOWN), 0);
 }
@@ -204,6 +207,71 @@ void page_sign_out(lv_obj_t *root)
             "This display shows nothing until someone approves it again. Your checks keep running.");
     button(root, 8, 188, 148, 44, BUTTON_PLAIN, "Cancel", on_back, NULL);
     button(root, 164, 188, 148, 44, BUTTON_DANGER, "Sign out", on_sign_out, NULL);
+}
+
+static void on_automatic_updates(lv_event_t *event)
+{
+    plat_set_automatic_updates(!plat_store()->update.automatic);
+    ui_redraw();
+}
+
+static void on_update(lv_event_t *event)
+{
+    plat_update();
+    ui_redraw();
+}
+
+void page_updates(lv_obj_t *root)
+{
+    const update_t *update = &plat_store()->update;
+    char value[100];
+    header(root, "Updates");
+    if (!update->possible) {
+        paragraph(root, 16, 56, 288, 3, &font_md, C_MUTED, "This build does not update itself. Install a new version over USB.");
+        return;
+    }
+    switch_card(root, "Automatic", update->automatic, on_automatic_updates);
+    int y = 108;
+    info(root, &y, "Version", plat_version());
+    switch (update->step) {
+    case STEP_IDLE:
+        snprintf(value, sizeof(value), "%s", update->automatic ? "Installed when nobody uses the display." : "");
+        break;
+    case STEP_RUNNING:
+        snprintf(value, sizeof(value), "Looking for a new version…");
+        break;
+    case STEP_DONE:
+        snprintf(value, sizeof(value), "This is the latest version.");
+        break;
+    case STEP_REFUSED:
+        snprintf(value, sizeof(value), "Version %s could not be installed.", update->version);
+        break;
+    case STEP_NO_ANSWER:
+        snprintf(value, sizeof(value), "No answer from the update site.");
+        break;
+    }
+    paragraph(root, 16, y + 4, 288, 2, &font_sm, C_MUTED, value);
+    if (update->step != STEP_RUNNING) {
+        button(root, 8, 188, 304, 44, BUTTON_MAIN, "Update now", on_update, NULL);
+    }
+}
+
+void page_installing(lv_obj_t *root)
+{
+    const update_t *update = &plat_store()->update;
+    uint32_t color = ui_update_color();
+    char value[100];
+    set_fill(box(root, 0, 0, 320, 8), color);
+    set_fill(box(root, 0, 232, 320, 8), color);
+    icon_big(root, 128, 24, color, ICON_REFRESH_CW);
+    snprintf(value, sizeof(value), "Updating to version %s", update->version);
+    align_center(text(root, 16, 100, 288, 24, &font_lg, C_FG, value));
+    panel(root, 32, 140, 256, 12, C_INPUT);
+    panel(root, 32, 140, LV_MAX(12, 256 * update->percent / 100), 12, color);
+    snprintf(value, sizeof(value), "%d%%", update->percent);
+    align_center(text(root, 16, 160, 288, 20, &font_md, C_FG, value));
+    align_center(paragraph(root, 16, 186, 288, 2, &font_sm, C_MUTED,
+                           "Keep it plugged in. It restarts by itself."));
 }
 
 void page_about(lv_obj_t *root)

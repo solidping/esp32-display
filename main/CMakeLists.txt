@@ -9,9 +9,9 @@ if(CONFIG_DISPLAY_REMOTE)
 endif()
 
 idf_component_register(
-    SRCS main.c api.c console.c link.c log.c parse.c screen.c settings.c setup.c state.c status.c url.c
+    SRCS main.c api.c console.c link.c log.c parse.c screen.c settings.c setup.c state.c status.c update.c url.c
          ${board_src}
     INCLUDE_DIRS .
-    PRIV_REQUIRES cjson esp_app_format esp_driver_gpio esp_driver_i2c esp_driver_i2s esp_driver_ledc esp_driver_rmt
+    PRIV_REQUIRES app_update cjson esp_app_format esp_driver_gpio esp_driver_i2c esp_driver_i2s esp_driver_ledc esp_driver_rmt
                   esp_driver_spi esp_eth esp_event esp_http_client esp_http_server esp_lcd esp_netif esp_psram esp_timer
-                  esp_wifi esp-tls lvgl lwip mbedtls nvs_flash tcp_transport ui)
+                  esp_wifi esp-tls lvgl lwip mbedtls monocypher nvs_flash tcp_transport ui)

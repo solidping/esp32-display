@@ -20,6 +20,7 @@
 #include "settings.h"
 #include "setup.h"
 #include "state.h"
+#include "update.h"
 #include "wifi.h"
 
 #define TICK_MS 200
@@ -96,6 +97,7 @@ void app_main(void)
     setup_init();
     link_init();
     screen_init(&prefs); // after what the interface asks things from
+    update_init();
     console_init();
 #ifdef CONFIG_DISPLAY_REMOTE
     remote_init();

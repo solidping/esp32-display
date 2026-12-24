@@ -39,6 +39,8 @@ void plat_check_server(const char *url) { fake_store.server_check = STEP_DONE; }
 void plat_ask_access(void) {}
 void plat_ask_access_cancel(void) {}
 void plat_sign_out(void) {}
+void plat_update(void) { fake_store.update.step = STEP_RUNNING; }
+void plat_set_automatic_updates(bool on) { fake_store.update.automatic = on; }
 void plat_open_check(const char *uid) {}
 
 static uint32_t get_tick(void) { return s_ms; }
@@ -257,12 +259,18 @@ static void settings_sound(void) { open_settings(0); }
 static void settings_brightness(void) { open_settings(1); }
 static void settings_wifi(void) { open_settings(2); }
 static void settings_solidping(void) { open_settings(3); }
+static void settings_updates(void) { open_settings(4); }
 static void settings_about(void) { open_settings(5); }
 
 static void sign_out(void)
 {
     open_settings(3);
     tap(160, 210);
+}
+
+static void updating(void)
+{
+    fake_store.update = (update_t){.possible = true, .installing = true, .version = "1.1.0", .percent = 42};
 }
 
 static void boot(void) { fake_store.loaded = false; }
@@ -329,7 +337,9 @@ static const struct {
     {"settings-wifi", settings_wifi},
     {"settings-solidping", settings_solidping},
     {"settings-sign-out", sign_out},
+    {"settings-updates", settings_updates},
     {"settings-about", settings_about},
+    {"updating", updating},
     {"boot", boot},
     {"access-lost", access_lost},
     {"setup-networks", setup_networks},

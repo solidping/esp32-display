@@ -6,18 +6,19 @@ BOARD ?= fnk0104
 UID := $(shell id -u)
 GID := $(shell id -g)
 # TEST=1: scripts/remote.py also works over the network, without any authentication.
-NAME := $(BOARD)$(if $(TEST),-test)
+# EXTRA=file.defaults: more options, for a trial.
+NAME := $(BOARD)$(if $(TEST),-test)$(if $(EXTRA),-$(basename $(notdir $(EXTRA))))
 BUILD := build-$(NAME)
 IDF = docker run --rm --user $(UID):$(GID) -v $(CURDIR):/project -w /project -e HOME=/tmp \
 	-e IDF_GIT_SAFE_DIR=/project espressif/idf:$(IDF_VERSION)
 LVGL := components/lvgl/lvgl
 
-.PHONY: build screens test test-unit clean
+.PHONY: build screens test test-unit site clean
 
 # dist/solidping-display-<board>.bin (<board>-test.bin with TEST=1): one file, flashed at address 0.
 build: $(LVGL)/lvgl.h
 	$(IDF) idf.py -B $(BUILD) -D SDKCONFIG=$(BUILD)/sdkconfig \
-		-D "SDKCONFIG_DEFAULTS=sdkconfig.defaults;boards/$(BOARD).defaults$(if $(TEST),;boards/test.defaults)" build merge-bin
+		-D "SDKCONFIG_DEFAULTS=sdkconfig.defaults;boards/$(BOARD).defaults$(if $(TEST),;boards/test.defaults)$(if $(EXTRA),;$(EXTRA))" build merge-bin
 	mkdir -p dist
 	cp $(BUILD)/merged-binary.bin dist/solidping-display-$(NAME).bin
 
@@ -56,6 +57,14 @@ SOLIDPING_VERSION := 0.78.0
 test: test-unit
 	$(MAKE) build BOARD=qemu
 	test/run.sh $(SOLIDPING_VERSION)
+
+# dist/site: https://esp32-display.solidping.io, with the updates and the install button. Needs Node and UPDATE_KEY.
+site:
+	rm -rf dist/site
+	cp -R site dist/site
+	npm install --prefix build-site --no-save esp-web-tools@10
+	cp -R build-site/node_modules/esp-web-tools/dist/web dist/site/web
+	node scripts/publish.mjs dist/site fnk0104 dist/solidping-display-fnk0104.bin
 
 clean:
 	rm -rf build-* dist

@@ -5,12 +5,18 @@ Goes through the setup by touching the screen, then checks that what happens on 
 Leaves a picture of each step in build-qemu/screens/, and the log of the display when a step fails.
 """
 
+import base64
+import functools
+import hashlib
+import http.server
 import json
+import operator
 import os
 import re
 import socket
 import subprocess
 import sys
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -23,6 +29,11 @@ SERVER = "http://localhost:4000/api/v1"
 CONSOLE = ("127.0.0.1", 8073)
 REMOTE = "http://127.0.0.1:8072"
 SCREENS = os.path.join(ROOT, "build-qemu", "screens")
+SITE = os.path.join(ROOT, "build-qemu", "site")
+# The private half of CONFIG_DISPLAY_UPDATE_KEY in boards/qemu.defaults, for nothing but this test.
+UPDATE_KEY = f"""-----BEGIN PRIVATE KEY-----
+{base64.b64encode(bytes.fromhex("302e020100300506032b657004220420") + bytes([1] * 32)).decode()}
+-----END PRIVATE KEY-----"""
 KEYS = {
     **{key: (16 + 32 * i, 100) for i, key in enumerate("qwertyuiop")},
     **{key: (32 + 32 * i, 140) for i, key in enumerate("asdfghjkl")},
@@ -92,6 +103,119 @@ def picture(display, name):
 def type_text(display, text):
     for key in [*text, "OK"]:
         display.tap(*KEYS[key])
+
+
+class Updates(http.server.SimpleHTTPRequestHandler):
+    """The site of the updates."""
+
+    seconds = 0  # that a firmware takes
+    is_down_after_firmware = False
+    is_down = False
+
+    def __init__(self, *args):
+        super().__init__(*args, directory=SITE)
+
+    def do_GET(self):
+        if Updates.is_down:
+            self.send_error(503)
+            return
+        super().do_GET()
+
+    def copyfile(self, source, output):
+        data = source.read()
+        for i in range(0, len(data), 16384):
+            output.write(data[i : i + 16384])
+            time.sleep(Updates.seconds * 16384 / len(data))
+        if self.path.endswith(".bin"):
+            Updates.is_down = Updates.is_down_after_firmware
+
+    def log_message(self, *args):
+        pass
+
+
+def publish(version):
+    """The firmware under test with another version, published like a release."""
+    with open(os.path.join(ROOT, "dist", "solidping-display-qemu.bin"), "rb") as file:
+        flash = file.read()
+    # At its end: a checksum (the XOR of its bytes), then the SHA-256 of all of it.
+    app = bytearray(flash[0x20000:-32])
+    before = app[0x30:0x50]
+    after = version.encode().ljust(32, b"\0")
+    app[0x30:0x50] = after
+    app[-1] ^= functools.reduce(operator.xor, before + after)
+    path = os.path.join(ROOT, "build-qemu", "published.bin")
+    with open(path, "wb") as file:
+        file.write(flash[:0x20000] + app + hashlib.sha256(app).digest())
+    subprocess.run(
+        ["node", os.path.join(ROOT, "scripts", "publish.mjs"), SITE, "qemu", path],
+        env={**os.environ, "UPDATE_KEY": UPDATE_KEY},
+        check=True,
+    )
+
+
+def change(name, edit):
+    path = os.path.join(SITE, "update", name)
+    with open(path, "rb") as file:
+        data = file.read()
+    with open(path, "wb") as file:
+        file.write(edit(data))
+
+
+def updates(console):
+    os.makedirs(SITE, exist_ok=True)
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 4071), Updates)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    
+    def update():
+        console.ask("update", lambda line: line.endswith("ok"))
+
+    # Read as they come: a restart loses the answer to a question.
+    def says(what, text, command=""):
+        try:
+            console.ask(command, lambda line: text in line, 120)
+        except TimeoutError:
+            raise SystemExit(f"FAIL {what}") from None
+        print(f"ok   {what}")
+
+    def version():
+        return console.status()["version"].removesuffix("-test")
+
+    first = version()
+
+    publish("90.0.1")
+    change("qemu.json", lambda data: data.replace(b"90.0.1", b"90.0.4"))
+    update()
+    until("refuses an update that is not signed", lambda: "90.0.4 refused: wrong signature" in console.log())
+    publish("90.0.1")
+    change("qemu-90.0.1.bin", lambda data: data[:500000] + b"damaged" + data[500007:])
+    update()
+    until("refuses a damaged update", lambda: console.status()["updateResult"] == "not installed", 90)
+    picture(console, "14-update-refused")
+    check("still runs the same version", version() == first)
+
+    publish("90.0.1")
+    Updates.seconds = 12
+    update()
+    display = remote.Network(REMOTE)  # faster than the console
+    until("receives an update", lambda: display.status()["updating"] and display.status()["updatePercent"] > 20, 90)
+    pictures = {picture(display, f"15-updating-{i}") for i in range(4)}
+    check("flashes", len(pictures) > 1)
+    Updates.seconds = 0
+    says("runs the new version, and keeps it", "version 90.0.1 works, it is kept")
+    check("says its version", version() == "90.0.1")
+    until("is live after an update", lambda: console.status()["link"] == "live")
+    update()
+    until("has the latest version", lambda: console.status()["updateResult"] == "latest version")
+
+    # One that cannot look for the next one.
+    publish("90.0.2")
+    Updates.is_down_after_firmware = True
+    says("starts a version that does not work", "App version:      90.0.2", "update")
+    says("gives it up", "going back to the previous one")
+    says("starts the one before", "App version:      90.0.1")
+    Updates.is_down = Updates.is_down_after_firmware = False
+    says("does not try it again", "90.0.2 did not work on this display", "update")
+    server.shutdown()
 
 
 def refused(path):
@@ -186,6 +310,8 @@ def steps(console, api):
     api.call("POST", f"/orgs/test/incidents/{incident['uid']}/resolve", {})
     until("forgets a resolved incident", lambda: display.status()["openIncidents"] == incidents, 5)
 
+    updates(console)
+
     # What was set up survives a power cut.
     console.ask("restart", lambda line: "Calling app_main" in line)
     time.sleep(3)
@@ -196,7 +322,7 @@ def steps(console, api):
     incident = api.call("POST", "/orgs/test/incidents", {"title": "Not for this display", "severity": "minor"})
     until("knows that its access was revoked", lambda: console.status()["accessLost"], 5)
     api.call("POST", f"/orgs/test/incidents/{incident['uid']}/resolve", {})
-    picture(console, "14-revoked")
+    picture(console, "16-revoked")
     print(json.dumps(console.status()))
 
 

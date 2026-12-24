@@ -31,6 +31,9 @@ void plat_ask_access(void);              // store.approval, then store.signed_in
 void plat_ask_access_cancel(void);
 void plat_sign_out(void);
 
+void plat_update(void); // looks for a new version and installs it: store.update
+void plat_set_automatic_updates(bool on);
+
 void plat_open_check(const char *uid); // keeps store.details up to date. NULL: no check is open.
 
 const char *plat_version(void);

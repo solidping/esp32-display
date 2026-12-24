@@ -24,7 +24,7 @@ static int s_number = 42;
 static bool s_offline;
 
 // What the network would answer, a moment later.
-typedef enum { NOTHING, SCANNED, JOINED, SERVER_FOUND, CODE, APPROVED, LOADED, CHECK_LOADED } answer_t;
+typedef enum { NOTHING, SCANNED, JOINED, SERVER_FOUND, CODE, APPROVED, LOADED, CHECK_LOADED, UPDATE_FOUND, UPDATE_RECEIVED } answer_t;
 static answer_t s_answer;
 static double s_answer_ms;
 static char s_wanted[33];
@@ -72,6 +72,13 @@ void plat_ask_access(void)
 }
 
 void plat_ask_access_cancel(void) { s_answer = s_answer == CODE || s_answer == APPROVED ? NOTHING : s_answer; }
+void plat_update(void)
+{
+    fake_store.update.step = STEP_RUNNING;
+    answer_in(1000, UPDATE_FOUND);
+}
+
+void plat_set_automatic_updates(bool on) { fake_store.update.automatic = on; }
 void plat_sign_out(void) { fake_store.signed_in = fake_store.loaded = false; }
 
 void plat_open_check(const char *uid)
@@ -130,6 +137,21 @@ static void answer(void)
         open_check_details();
         break;
     }
+    case UPDATE_FOUND:
+        fake_store.update.installing = true;
+        fake_store.update.percent = 0;
+        strcpy(fake_store.update.version, "1.1.0");
+        answer_in(200, UPDATE_RECEIVED);
+        break;
+    case UPDATE_RECEIVED:
+        if (++fake_store.update.percent <= 100) {
+            answer_in(100, UPDATE_RECEIVED);
+        } else { // the restart
+            fake_store.update.installing = false;
+            fake_store.update.step = STEP_DONE;
+            ui_restart();
+        }
+        break;
     case NOTHING:
         return;
     }

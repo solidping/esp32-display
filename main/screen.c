@@ -126,6 +126,14 @@ static void run(void *arg)
     }
 }
 
+int screen_idle_ms(void)
+{
+    state_lock();
+    uint32_t idle = lv_display_get_inactive_time(NULL);
+    state_unlock();
+    return (int)idle;
+}
+
 unsigned screen_frame(void)
 {
     return s_frame;
@@ -168,5 +176,5 @@ void screen_init(const prefs_t *prefs)
     s_touches = xQueueCreate(64, sizeof(touch_t));
     board_init(on_drawn);
     // On the second core: the network has the first one.
-    xTaskCreatePinnedToCore(run, "screen", 12288, NULL, 5, NULL, 1);
+    xTaskCreatePinnedToCore(run, "screen", 12288, NULL, 5, NULL, portNUM_PROCESSORS - 1);
 }

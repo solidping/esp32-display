@@ -10,6 +10,10 @@
 char *status_json(void)
 {
     static const char *const LINKS[] = {"down", "live", "polling"};
+    static const char *const RESULTS[] = {
+        [STEP_IDLE] = "", [STEP_RUNNING] = "looking", [STEP_DONE] = "latest version", [STEP_REFUSED] = "not installed",
+        [STEP_NO_ANSWER] = "no answer",
+    };
     cJSON *status = cJSON_CreateObject();
     cJSON_AddStringToObject(status, "version", plat_version());
     cJSON_AddNumberToObject(status, "uptimeS", plat_uptime_ms() / 1000);
@@ -33,6 +37,9 @@ char *status_json(void)
     cJSON_AddNumberToObject(status, "heardMsAgo", plat_uptime_ms() - state.heard_ms);
     cJSON_AddNumberToObject(status, "openIncidents", state.board.incidents_total);
     cJSON_AddNumberToObject(status, "failingChecks", state.board.checks[CHECK_DOWN] + state.board.checks[CHECK_DEGRADED]);
+    cJSON_AddBoolToObject(status, "updating", state.update.installing);
+    cJSON_AddStringToObject(status, "updateResult", RESULTS[state.update.step]);
+    cJSON_AddNumberToObject(status, "updatePercent", state.update.percent);
     state_unlock();
     char *text = cJSON_PrintUnformatted(status);
     cJSON_Delete(status);

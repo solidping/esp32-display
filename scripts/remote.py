@@ -67,11 +67,11 @@ class Usb:
         tty.setraw(self.port)
         termios.tcflush(self.port, termios.TCIFLUSH)
 
-    def ask(self, command, is_last):
+    def ask(self, command, is_last, seconds=15):
         # The first end of line gets rid of what another program (esptool) left unfinished.
         os.write(self.port, b"\n" + command.encode() + b"\n")
         data = b""
-        end = time.monotonic() + 15
+        end = time.monotonic() + seconds
         lines = []
         while time.monotonic() < end:
             if select.select([self.port], [], [], 0.5)[0]:

@@ -14,7 +14,7 @@
 ```
 Overview ─ tap incidents panel ─> Open incidents ─ tap row ─> Incident #42
          ─ tap failing panel ───> Failing checks ─ tap row ─> Check
-         ─ tap gear ────────────> Settings ─> Sound | Brightness | Wi-Fi | SolidPing | About
+         ─ tap gear ────────────> Settings ─> Sound | Brightness | Wi-Fi | SolidPing | Updates | About
 Alert (over anything) ─ Details ─> Incident #43     (back from there: Overview)
                       ─ View all > Open incidents   (back from there: Overview)
 Setup: Choose a network > Password > Connecting > Server > Approve access > Overview
@@ -231,6 +231,7 @@ Header `Settings`. List like 5.2, rows h 52: icon rel 12,16 `muted`; label `md` 
 | `Brightness` | `40%, 100% in an incident` |
 | `Wi-Fi` | `acme-office` |
 | `SolidPing` | `solidping.io · acme` |
+| `Updates` | `Automatic` / `When you ask` / `Not in this build` |
 | `About` | `Version 1.0.0` |
 
 **Sound.** Card 8,48,304,52: `Sound` `md` at x 20, switch 248,60,52,28; the whole card toggles. Card 8,104,304,88: `Level` at 20,114, value `50%` right-aligned to 300,114; slider track 24,158,272,8, knob 28 px, touch band 44 px (`lv_obj_set_ext_click_area` 18). Off: slider card at 40% opacity and inert. Note `sm` `muted` 16,200,288,18: `Played once when you let go of the slider.`
@@ -239,7 +240,9 @@ Header `Settings`. List like 5.2, rows h 52: icon rel 12,16 `muted`; label `md` 
 
 **Wi-Fi.** Rows as in 5.3 from y 48: `Network`, `Signal` (Strong ≥ -60, Good ≥ -70, Weak), `Address`. Button 8,188,304,44 `Change network`: opens the setup list with a back arrow. The current network is kept until the new one has worked.
 
-**SolidPing.** Rows: `Server`, `Organization`, `Updates` (`Live`, `Every 30 s`, `Not live`). Button 8,188,304,44, `panel` background, `down` text: `Sign out`. It opens a message (5.7): `log-out`, `Sign out of acme?`, `This display shows nothing until someone approves it again. Your checks keep running.`, `Cancel` / `Sign out` (`down_fill`). Wi-Fi is kept. Changing the server = sign out, then setup from the server step.
+**SolidPing.** Rows: `Server`, `Organization`, `Connection` (`Live`, `Every 30 s`, `Not live`). Button 8,188,304,44, `panel` background, `down` text: `Sign out`. It opens a message (5.7): `log-out`, `Sign out of acme?`, `This display shows nothing until someone approves it again. Your checks keep running.`, `Cancel` / `Sign out` (`down_fill`). Wi-Fi is kept. Changing the server = sign out, then setup from the server step.
+
+**Updates.** Card 8,48,304,52 like the one of the sound: `Automatic`. Row `Version` at y 108. Below, `sm` `muted` 16,140,288: `Installed when nobody uses the display.` (nothing when not automatic), then the last result: `Looking for a new version…`, `This is the latest version.`, `Version 1.1.0 could not be installed.`, `No answer from the update site.` Button 8,188,304,44 `Update now`, hidden while it looks. A test build shows only `This build does not update itself. Install a new version over USB.`
 
 **About.** Logo 48x48 at 16,52; `SolidPing display` `lg` 76,64. Rows from y 108: `Version`, `Address`, `Uptime`, `Free memory` (`5.1 MB`), `Server version`. Scrolls.
 
@@ -298,6 +301,8 @@ No header. Icon 64 `muted` at 128,12. Title `lg` centred 16,84,288,24. Text `md`
 | Not a SolidPing server | `cloud-off` | `Not a SolidPing server` | `{address} answers, but it is not SolidPing.` | `Change address` / `Try again` |
 | Approval refused | `circle-x` | `Access refused` | `Someone refused this display in SolidPing.` | `Try again` |
 | Token revoked or expired | `key-round` | `Not signed in` | `The access of this display expired or was revoked. It shows nothing until you connect it again.` | `Connect again` (goes to Approve access) |
+
+**Updating:** the only screen that nothing but an alert can cover, and that no touch leaves. Bands 0,0,320,8 and 0,232,320,8, `refresh-cw` 64 px at 128,24 and the bar all take the colour of the LED (6.6) and change with it. `Updating to version 1.1.0` `lg` centred y 100, bar 32,140,256,12 on `input`, `42%` `md` centred y 160, `Keep it plugged in. It restarts by itself.` `sm` `muted` centred y 186. An automatic update starts only after 60 s without a touch (10 min when the display is not signed in). When it fails, the display opens Settings, Updates, which says so.
 
 **Boot:** logo 96x96 at 112,48; `md` `muted` centred y 168: `Connecting to acme-office…`, then `Loading…`. After 30 s add a button 8,188,304,44 `Change network` or, when Wi-Fi is up, `Open settings`. Keep retrying for ever: after a power cut the router starts slower than the display. Never fall back to setup alone.
 
@@ -358,11 +363,14 @@ PWM scaled by the current screen brightness. First match wins:
 
 | Case | LED |
 |---|---|
+| Update being installed, no alert on screen | blue #0000FF, cyan #00FFFF, white #FFFFFF, 0.5 s each |
 | Not live, not signed in | violet #6000FF, 1 s on, 3 s off |
 | Alert on screen | tone, pulsing 1 s |
 | Incident not acknowledged | red #FF0000 / orange #FF5000, steady |
 | All acknowledged, or failing checks only | tone at 25% |
 | All clear, setup | off |
+
+Blue, cyan and white mean nothing else. Half a second each: faster is a risk for people with photosensitive epilepsy.
 
 ### 6.7 Live updates while someone looks
 - Match rows by uid and change labels in place. Never rebuild a list.
@@ -399,6 +407,7 @@ Organization `acme`, 128 checks unless stated.
 17. `settings-brightness`: 40% and 100%.
 18. `setup-password`: `acme-office`, lower-case keyboard, 10 characters, last one visible.
 19. `setup-approve`: `K7QF-2MXP`, `solidping.io/d/device`.
+20. `updating`: version 1.1.0, 42%.
 
 ## 8. Choices the owner may want to overrule
 1. Sound is on at 50% out of the box.

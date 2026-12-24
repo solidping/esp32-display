@@ -22,7 +22,9 @@ typedef enum {
     PAGE_WIFI,
     PAGE_SOLIDPING,
     PAGE_SIGN_OUT,
+    PAGE_UPDATES,
     PAGE_ABOUT,
+    PAGE_INSTALLING, // an update: the display restarts at the end
     PAGE_ACCESS_LOST,
     PAGE_NETWORKS, // the first page of the setup: all those after it belong to it
     PAGE_NETWORK_NAME,
@@ -47,7 +49,9 @@ void page_brightness(lv_obj_t *root);
 void page_wifi(lv_obj_t *root);
 void page_solidping(lv_obj_t *root);
 void page_sign_out(lv_obj_t *root);
+void page_updates(lv_obj_t *root);
 void page_about(lv_obj_t *root);
+void page_installing(lv_obj_t *root);
 void page_access_lost(lv_obj_t *root);
 void page_networks(lv_obj_t *root);
 void page_network_name(lv_obj_t *root);
@@ -75,6 +79,8 @@ void on_open(lv_event_t *event); // user data: the page_t
 extern prefs_t ui_prefs;
 void ui_prefs_changed(void); // saves them, a little later
 void ui_try_brightness(int percent); // shows it while its slider moves. 0: released.
+
+uint32_t ui_update_color(void); // of the light and of the page during an update: changes twice a second
 
 bool ui_stale(void);                      // the data is too old to be trusted
 char *ui_age(char *out, size_t size);     // of the data: "12 min"

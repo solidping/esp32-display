@@ -23,5 +23,9 @@ CONFIG_MBEDTLS_ECP_FIXED_POINT_OPTIM=y
 # The answer that opens the WebSocket must fit: proxies add many headers.
 CONFIG_WS_BUFFER_SIZE=4096
 CONFIG_WS_DYNAMIC_BUFFER=y
+# A new firmware that does not work is given up (main/update.c).
+CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y
+# The private half is the secret UPDATE_KEY of the repository.
+CONFIG_DISPLAY_UPDATE_KEY="5uMvtfGlxuqBOTfgsrntbIadjcvoYaDRD1Z0BllOCbY="
 # A frame of the screen takes 150 KB on its way to a remote viewer.
 CONFIG_LWIP_TCP_SND_BUF_DEFAULT=32768

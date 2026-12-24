@@ -1,4 +1,4 @@
-# Two app slots, so that over-the-air updates can come later without a USB reflash.
+# Two app slots, for the updates over the network. A display in use cannot change this table without USB.
 # Name,   Type, SubType, Offset,   Size
 nvs,      data, nvs,     0x9000,   0x10000
 otadata,  data, ota,     0x19000,  0x2000
