@@ -1,0 +1,47 @@
+name: CI
+on:
+  push:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - name: firmware-fnk0104
+          - name: firmware-fnk0104-test
+            test: 1
+    steps:
+      - uses: actions/checkout@v7
+      - run: make build TEST=${{ matrix.test }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.name }}
+          path: dist/*.bin
+          if-no-files-found: error
+  screens:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: make screens
+      - uses: actions/upload-artifact@v7
+        with:
+          name: screens
+          path: build-host/screens
+          if-no-files-found: error
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      # The ESP-IDF image takes 13 GB: unused SDKs of the runner make room for it.
+      - run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
+      - run: make test
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: failed-test
+          path: build-qemu/screens

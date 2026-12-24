@@ -1,0 +1,4 @@
+# Added to a board by `make build TEST=1`: never for a display in use, never in a release.
+CONFIG_DISPLAY_REMOTE=y
+# A release would replace it.
+CONFIG_DISPLAY_UPDATE_KEY=""

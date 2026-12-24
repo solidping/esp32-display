@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>SolidPing status display</title>
+<meta name="claude:search" content="A working simulator of a small touch screen that shows SolidPing incidents and failing checks. Tap the screen to move through it, and use the buttons to open an incident, acknowledge, resolve or cut the network. Below, a gallery of every screen of the interface. Also: ESP32 display mockups, LVGL prototype.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#060a13);--ink:light-dark(#0b1220,#f1f5fb);--soft:light-dark(#4b5568,#a9b4c6);--line:light-dark(#dbe2ee,#1f293a);--navy:#0a1731;--blue:#175ee8}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.in{max-width:1180px;margin:auto}
+h1{font-size:clamp(30px,4.4vw,46px);line-height:1.08;letter-spacing:-.02em;margin:0 0 12px;font-weight:700}
+h2{font-size:26px;line-height:1.15;letter-spacing:-.01em;margin:0 0 6px}
+p{margin:0;max-width:66ch}
+.top{background:var(--navy);color:#fff}
+.top p{color:#c3cbd9}
+.top .in{display:grid;grid-template-columns:minmax(0,680px) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:center}
+@media(max-width:1020px){.top .in{grid-template-columns:minmax(0,1fr)}}
+.board{position:relative;border-radius:22px;padding:18px;background:#16181d;box-shadow:0 0 0 1px #2c313b inset,0 30px 60px -20px #000a;transition:box-shadow .1s}
+canvas{display:block;width:100%;aspect-ratio:4/3;border-radius:4px;background:#080810;image-rendering:pixelated;touch-action:none;cursor:pointer}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
+button{font:600 16px/1 Inter,system-ui,sans-serif;min-height:46px;padding:0 18px;border-radius:10px;border:1px solid #3a4a6b;background:#13244a;color:#fff;cursor:pointer}
+button.main{background:var(--blue);border-color:var(--blue)}
+button:hover{border-color:#8ab4ff}button:focus-visible{outline:3px solid #57a8ff;outline-offset:2px}
+#state{font-size:15px;margin-top:20px;min-height:3.1em}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:26px 22px;margin:22px 0 0}
+figure{margin:0}figure img{display:block;width:100%;aspect-ratio:4/3;border-radius:8px;border:1px solid var(--line);image-rendering:pixelated}
+figcaption{margin-top:9px;font-size:15px;line-height:1.4;color:var(--soft)}
+section.band+section.band{border-top:1px solid var(--line)}
+section p{color:var(--soft)}
+</style>
+</head>
+<body>
+<header class="band top"><div class="in">
+  <div class="board" id="board"><canvas id="screen" width="320" height="240" aria-label="Screen of the display"></canvas></div>
+  <div>
+    <h1>SolidPing status display</h1>
+    <p>This is the code of the display, running on sample data. Tap the screen, scroll its lists, then make something happen:</p>
+    <div class="acts" id="acts"></div>
+    <p id="state" role="status">Loading the screen…</p>
+  </div>
+</div></header>
+<main id="main"></main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const actions=[
+  ['Open an incident',0,'A new incident covers the screen and plays a sound. Within 15 seconds of a touch, it is a banner instead.'],
+  ['Open five at once',1,'One alert and one sound for all of them.'],
+  ['Acknowledge all',2,'The solid colour becomes a tint. The brightness stays at its incident level.'],
+  ['Resolve all',3,'Back to the normal brightness.'],
+  ['Cut or restore Wi-Fi',4,'Without news for a minute, nothing stays green: the data turns grey and says its age.'],
+  ['First setup',5,'As out of the box: network, server, approval. Any password of 8 characters works.'],
+];
+$('acts').innerHTML=actions.map(([name],i)=>`<button id="act-${i}"${i?'':' class="main"'}>${name}</button>`).join('');
+
+const groups=[
+  ['Overview','Readable from across the room: how many incidents, how many failing checks, and the worst of each.',[
+    ['overview-clear','All clear'],
+    ['overview-incident','Three incidents, two of them waiting for someone. Sound is off.'],
+    ['overview-acknowledged','Everything is acknowledged: a tint, not a solid block'],
+    ['overview-failing','Failing checks without an incident'],
+    ['overview-extreme','More than fits: 128 incidents, 1204 failing checks'],
+    ['overview-no-data','Some checks sent nothing: not green'],
+    ['overview-offline-clear','No network for 12 minutes. All was well before.'],
+    ['overview-offline-incident','No server for 4 minutes, with the last known counts']]],
+  ['New incident','Covers any page for 60 seconds, with the sound. The backlight blinks twice.',[
+    ['alert','One incident'],['alert-burst','Several at once: one alert, one sound'],
+    ['alert-banner','A banner when someone touched the screen in the last 15 seconds']]],
+  ['Lists and details','Tap a count for its list, and a row for its details.',[
+    ['incidents','Open incidents. The double check means acknowledged.'],['incident','An incident'],
+    ['incident-resolved-offline','Resolved while the page was open, then the connection was lost'],
+    ['checks','Failing checks, then those that deserve a look'],['check','A check, with its last message']]],
+  ['Settings','Each change applies at once.',[
+    ['settings','Settings'],['settings-sound','Sound, and its level'],['settings-brightness','Normal and incident brightness'],
+    ['settings-wifi','Wi-Fi'],
+    ['settings-solidping','Server and organization'],['settings-sign-out','Sign out'],['settings-about','About']]],
+  ['First setup','No computer is needed: network and password on the screen, then approval from a phone.',[
+    ['boot','Start'],['setup-networks','Networks in range'],['setup-password','Password'],['setup-server','solidping.io or your own server'],
+    ['setup-approve','Scan the code and approve the display'],['access-lost','Its access expired or was revoked']]],
+];
+$('main').innerHTML=groups.map(([title,intro,items])=>`<section class="band"><div class="in"><h2>${title}</h2><p>${intro}</p><div class="grid">${
+  items.map(([file,text])=>`<figure><img src="screens/${file}.png" width="320" height="240" loading="lazy" alt="${text}"><figcaption>${text}</figcaption></figure>`).join('')}</div></div></section>`).join('');
+
+let audio;
+const wakeAudio=()=>{audio??=new AudioContext();audio.resume()};
+function play(red,volume){
+  if(!audio)return;
+  const gain=10**((-36+36*(volume-10)/90)/20)*.5,notes=red?[988,1175,1319]:[988,1175];
+  let at=audio.currentTime+.03;
+  for(let round=0;round<(red?2:1);round++){
+    for(const hz of notes){
+      const o=audio.createOscillator(),g=audio.createGain();
+      o.frequency.value=hz;o.connect(g).connect(audio.destination);
+      g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(gain,at+.008);
+      g.gain.setValueAtTime(gain,at+.112);g.gain.linearRampToValueAtTime(0,at+.12);
+      o.start(at);o.stop(at+.13);at+=.16;
+    }
+    at+=.21;
+  }
+}
+const canvas=$('screen'),context=canvas.getContext('2d'),image=context.createImageData(320,240),out=new Uint32Array(image.data.buffer);
+const env={
+  js_backlight(percent,ms){canvas.style.transition=`filter ${ms}ms`;canvas.style.filter=`brightness(${.55+.45*percent/100})`},
+  js_led(rgb){const c=[rgb>>16&255,rgb>>8&255,rgb&255],max=Math.max(...c);
+    $('board').style.boxShadow=`0 0 0 1px #2c313b inset, 0 0 ${70*max/255}px ${22*max/255}px rgba(${c.map(v=>max?v*255/max|0:0)},${.75*max/255})`},
+  js_play:play,
+};
+async function run(){
+  let memory;
+  const view=()=>new DataView(memory.buffer);
+  const wasi=new Proxy({
+    clock_time_get(id,precision,at){view().setBigUint64(at,BigInt(Date.now())*1000000n,true);return 0},
+    fd_write(fd,list,count,written){let size=0;for(let i=0;i<count;i++)size+=view().getUint32(list+8*i+4,true);view().setUint32(written,size,true);return 0},
+    proc_exit(code){throw new Error('exit '+code)},
+  },{get:(known,name)=>known[name]??(()=>8)});
+  const module=await WebAssembly.compile(await(await fetch('display.wasm')).arrayBuffer());
+  const imports={env,wasi_snapshot_preview1:{}};
+  for(const {module:from,name} of WebAssembly.Module.imports(module))if(from!=='env')imports[from][name]=wasi[name];
+  const {exports:display}=await WebAssembly.instantiate(module,imports);
+  memory=display.memory;
+  display._initialize?.();
+  const at=display.start();
+  const move=(event,down)=>{const r=canvas.getBoundingClientRect(),fit=(v,max)=>Math.max(0,Math.min(max,v|0));
+    display.touch(fit((event.clientX-r.left)*320/r.width,319),fit((event.clientY-r.top)*240/r.height,239),down)};
+  let down=0;
+  canvas.addEventListener('pointerdown',e=>{wakeAudio();canvas.setPointerCapture(e.pointerId);down=1;move(e,1)});
+  canvas.addEventListener('pointermove',e=>down&&move(e,1));
+  for(const type of['pointerup','pointercancel'])canvas.addEventListener(type,e=>{down=0;move(e,0)});
+  actions.forEach(([,code,text],i)=>$('act-'+i).addEventListener('click',()=>{wakeAudio();display.act(code);$('state').textContent=text}));
+  $('state').textContent='The glow around the board is its LED. The sound plays here too.';
+  let last=performance.now();
+  const frame=now=>{
+    display.tick(Math.min(now-last,200));last=now;
+    const pixels=new Uint16Array(memory.buffer,at,320*240);
+    for(let i=0;i<pixels.length;i++){const p=pixels[i],r=p>>11,g=p>>5&63,b=p&31;
+      out[i]=0xff000000|(b<<3|b>>2)<<16|(g<<2|g>>4)<<8|(r<<3|r>>2)}
+    context.putImageData(image,0,0);
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+}
+run().catch(error=>{console.error(error);$('state').textContent='The simulator does not run in this browser. The pictures below show every screen.'});
+}
+</script>
+</body>
+</html>

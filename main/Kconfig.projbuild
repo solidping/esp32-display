@@ -1,0 +1,35 @@
+menu "SolidPing display"
+
+    config DISPLAY_DEFAULT_SERVER
+        string "Server proposed by the setup"
+        default "https://solidping.io"
+
+    config DISPLAY_BOARD_ID
+        string "Board id: the name of boards/<id>.defaults, and of its updates"
+        default "fnk0104"
+
+    config DISPLAY_UPDATE_URL
+        string "Address of the updates"
+        default "https://esp32-display.solidping.io/update"
+
+    config DISPLAY_UPDATE_KEY
+        string "Public key (Ed25519, base64) that signs the updates (empty: no updates)"
+        default ""
+
+    config DISPLAY_UPDATE_DELAY_S
+        int "Seconds between the start and the first look for an update"
+        default 300
+
+    config DISPLAY_UPDATE_CONFIRM_S
+        int "Seconds a new firmware has to prove that it works"
+        default 600
+
+    config DISPLAY_REMOTE
+        bool "Screen and touch over the network, without authentication (tests only)"
+        default n
+
+    config DISPLAY_QEMU
+        bool "Runs in QEMU, without screen, radio or speaker (tests only)"
+        default n
+
+endmenu

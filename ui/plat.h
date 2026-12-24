@@ -1,0 +1,40 @@
+#pragma once
+
+#include <stdbool.h>
+#include <stdint.h>
+
+#include "store.h"
+
+// What the interface needs from the machine it runs on: the display (main/) or the simulator (sim/).
+// None of these calls waits. Results come back through the store.
+
+int64_t plat_uptime_ms(void);
+int64_t plat_time(void); // Unix seconds
+
+// The caller of ui_init and lv_timer_handler holds the lock of the store: the interface reads it freely.
+const store_t *plat_store(void);
+
+void plat_backlight(int percent, int ramp_ms);
+void plat_led(uint32_t rgb);
+
+typedef enum { SOUND_RED, SOUND_ORANGE } sound_t;
+void plat_play(sound_t sound, int volume);
+
+void plat_save_prefs(const prefs_t *prefs);
+
+// Each of these sets its step of the store to STEP_RUNNING before it returns.
+void plat_scan(void);        // store.scan
+void plat_join(const char *ssid, const char *password); // store.join
+void plat_join_cancel(void);
+void plat_check_server(const char *url); // store.server_check, then store.server
+void plat_ask_access(void);              // store.approval, then store.signed_in
+void plat_ask_access_cancel(void);
+void plat_sign_out(void);
+
+void plat_update(void); // looks for a new version and installs it: store.update
+void plat_set_automatic_updates(bool on);
+
+void plat_open_check(const char *uid); // keeps store.details up to date. NULL: no check is open.
+
+const char *plat_version(void);
+int plat_free_memory(void);

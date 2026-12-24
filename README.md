@@ -1,0 +1,75 @@
+# SolidPing display
+
+Firmware that turns a small touch screen into a status display for [SolidPing](https://github.com/solidping/solidping):
+open incidents and failing checks, live, with a sound when something breaks.
+
+| | | |
+|---|---|---|
+| ![All clear](docs/screens/overview-clear.png) | ![Open incidents](docs/screens/overview-incident.png) | ![A new incident](docs/screens/alert.png) |
+| ![The list of incidents](docs/screens/incidents.png) | ![The list of checks](docs/screens/checks.png) | ![Settings](docs/screens/settings.png) |
+| ![An update](docs/screens/updating.png) | | |
+
+Status: prototype. It runs in an emulator against a real SolidPing server. It also starts on the
+real board, where the colours, the sound and the LED are still to be checked.
+
+- The number of open incidents and of failing checks, a list of each, and the details of every line.
+- Live over a permanent WebSocket. The screen says so when it is not live, and never shows green without proof.
+- A new incident takes the whole screen and plays a sound, with its own volume in the settings.
+- It updates itself, and shows it with a light that flashes in three colours.
+- Two brightness levels: normal, and while an incident is open.
+
+## Board
+
+[Freenove ESP32-S3 Display 2.8"](https://github.com/Freenove/Freenove_ESP32_S3_Display), the version with touch
+(FNK0104B). A speaker must be plugged into its speaker connector to hear anything.
+
+## Flash
+
+- From a browser (Chrome or Edge): open <https://esp32-display.solidping.io> and select Install.
+- From a terminal, with [uv](https://docs.astral.sh/uv/): take `solidping-display-fnk0104.bin` from the last release, or
+  build it with `make build` (only needs Docker), then
+  `scripts/flash.sh /dev/cu.usbmodem1101 dist/solidping-display-fnk0104.bin`. The settings are kept.
+
+If the board is not found, hold its BOOT button while plugging it in.
+
+## Set it up
+
+On the screen: choose the Wi-Fi network, type its password, keep `https://solidping.io` or type the address of your
+own server. The display then shows a QR code: open it on a phone, check the code and approve. Choose "No expiration"
+there, otherwise the display asks again after 90 days.
+
+It only reads. Its access can be revoked from SolidPing, among the API tokens. Tested with SolidPing 0.78.
+
+## Updates
+
+Five minutes after its start, then every day, the display looks for a new release on
+<https://esp32-display.solidping.io>. It installs it when nobody has touched the screen for a minute, in its second
+application slot, and restarts. The screen shows the progress, and the light behind the display goes blue, cyan, white.
+A new version that cannot look for updates itself within 10 minutes, or that restarts before it did, is given up: the
+display goes back to the previous version and waits for the next release.
+
+Settings, Updates turns this off, and looks at once with "Update now". Updates are signed (Ed25519): the display refuses
+a file that the release key did not sign, for its model and its version.
+
+## Develop
+
+| Command | |
+|---|---|
+| `make build` | The firmware, in `dist/` |
+| `make screens` | Every screen as a PNG in `build-host/screens/`, drawn on the computer by the code of the display |
+| `make test` | Unit tests, then the firmware in QEMU against a real SolidPing server, driven by touches |
+
+`scripts/remote.py` takes pictures of a display and touches it, for tests. Over USB it works with any display: whoever
+holds the cable holds the display. Over the network it needs a test build, `make build TEST=1`, which anyone on the
+network can see and touch: never leave one in use.
+
+```bash
+scripts/remote.py /dev/cu.usbmodem1101 shot screen.png tap 100 60 wait 1 shot details.png
+scripts/remote.py http://192.168.1.42 status log
+```
+
+What each screen shows and why: [docs/ui.md](docs/ui.md).
+
+## License
+
+[AGPL-3.0](LICENSE). The font is [Inter](https://rsms.me/inter/) (OFL), the icons are [Lucide](https://lucide.dev) (ISC).

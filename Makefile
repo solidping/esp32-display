@@ -1,0 +1,78 @@
+# The firmware builds in Espressif's Docker image, the simulator with the C compiler of the computer.
+IDF_VERSION := v6.1.1
+LVGL_VERSION := v9.4.0
+BOARD ?= fnk0104
+
+UID := $(shell id -u)
+GID := $(shell id -g)
+# TEST=1: scripts/remote.py also works over the network, without any authentication.
+# EXTRA=file.defaults: more options, for a trial.
+NAME := $(BOARD)$(if $(TEST),-test)$(if $(EXTRA),-$(basename $(notdir $(EXTRA))))
+BUILD := build-$(NAME)
+IDF = docker run --rm --user $(UID):$(GID) -v $(CURDIR):/project -w /project -e HOME=/tmp \
+	-e IDF_GIT_SAFE_DIR=/project espressif/idf:$(IDF_VERSION)
+LVGL := components/lvgl/lvgl
+
+.PHONY: build screens test test-unit site clean
+
+# dist/solidping-display-<board>.bin (<board>-test.bin with TEST=1): one file, flashed at address 0.
+build: $(LVGL)/lvgl.h
+	$(IDF) idf.py -B $(BUILD) -D SDKCONFIG=$(BUILD)/sdkconfig \
+		-D "SDKCONFIG_DEFAULTS=sdkconfig.defaults;boards/$(BOARD).defaults$(if $(TEST),;boards/test.defaults)$(if $(EXTRA),;$(EXTRA))" build merge-bin
+	mkdir -p dist
+	cp $(BUILD)/merged-binary.bin dist/solidping-display-$(NAME).bin
+
+# Only the sources: the whole repository is 500 MB.
+$(LVGL)/lvgl.h:
+	rm -rf $(LVGL)
+	git clone -q --depth 1 --branch $(LVGL_VERSION) --filter=blob:none --sparse https://github.com/lvgl/lvgl.git $(LVGL)
+	git -C $(LVGL) sparse-checkout set src
+
+# build-host/screens/*.png: every screen, drawn by the code of the display.
+CFLAGS := -g -O1 -Wall -Werror -Wno-unused-function -fsanitize=address,undefined -DLV_CONF_INCLUDE_SIMPLE -DLV_LVGL_H_INCLUDE_SIMPLE \
+	-I. -Iui -I$(LVGL)
+UI := $(wildcard ui/*.c ui/fonts/*.c)
+
+build-host/lvgl.a: $(LVGL)/lvgl.h lv_conf.h
+	mkdir -p build-host/lvgl
+	find $(LVGL)/src -name '*.c' | xargs -P 8 -I{} sh -c 'cc -c -O1 -DLV_CONF_INCLUDE_SIMPLE -I. -o build-host/lvgl/$$(echo {} | tr / _).o {}'
+	ar rcs $@ build-host/lvgl/*.o
+
+build-host/sim: build-host/lvgl.a $(UI) $(wildcard ui/*.h sim/*)
+	cc $(CFLAGS) -o $@ $(UI) sim/sim.c sim/fake.c sim/memory.c build-host/lvgl.a -lm
+
+screens: build-host/sim
+	rm -rf build-host/screens
+	mkdir -p build-host/screens
+	build-host/sim build-host/screens
+
+test-unit:
+	mkdir -p build-host
+	cc -g -Wall -Werror -fsanitize=address,undefined -D_GNU_SOURCE -Iui -Imain -Icomponents/cjson -o build-host/unit test/unit.c \
+		ui/text.c ui/ring.c main/parse.c main/url.c components/cjson/cJSON.c -lm
+	build-host/unit
+
+# Needs the SolidPing server of this version in Docker, or one that already runs in test mode on port 4000.
+SOLIDPING_VERSION := 0.78.0
+test: test-unit
+	$(MAKE) build BOARD=qemu
+	test/run.sh $(SOLIDPING_VERSION)
+
+# dist/site: https://esp32-display.solidping.io, with the updates and the install button. Needs Node and UPDATE_KEY.
+site:
+	rm -rf dist/site
+	cp -R site dist/site
+	npm install --prefix build-site --no-save esp-web-tools@10
+	cp -R build-site/node_modules/esp-web-tools/dist/web dist/site/web
+	node scripts/publish.mjs dist/site fnk0104 dist/solidping-display-fnk0104.bin
+
+clean:
+	rm -rf build-* dist
+
+# build-host/display.wasm: the same interface for a web page. Needs `pip install ziglang`, for its C library.
+WASM := python3 -m ziglang cc -target wasm32-wasi -Os -DLV_CONF_INCLUDE_SIMPLE -DLV_LVGL_H_INCLUDE_SIMPLE -I. -Iui -I$(LVGL)
+
+build-host/display.wasm: $(LVGL)/lvgl.h lv_conf.h $(UI) $(wildcard ui/*.h sim/*)
+	mkdir -p build-host/wasm
+	find $(LVGL)/src -name '*.c' | xargs -P 4 -I{} sh -c 'o=build-host/wasm/$$(echo {} | tr / _).o; test -f $$o || $(WASM) -c -o $$o {}'
+	$(WASM) -mexec-model=reactor -Wall -Wl,--strip-all -o $@ $(UI) sim/web.c sim/fake.c sim/memory.c build-host/wasm/*.o
