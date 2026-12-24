@@ -64,7 +64,8 @@ class Usb:
         termios.tcflush(self.port, termios.TCIFLUSH)
 
     def ask(self, command, is_last):
-        os.write(self.port, command.encode() + b"\n")
+        # The first end of line gets rid of what another program (esptool) left unfinished.
+        os.write(self.port, b"\n" + command.encode() + b"\n")
         data = b""
         end = time.monotonic() + 15
         lines = []
