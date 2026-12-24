@@ -37,3 +37,8 @@ jobs:
       # The ESP-IDF image takes 13 GB: unused SDKs of the runner make room for it.
       - run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
       - run: make test
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: failed-test
+          path: build-qemu/screens

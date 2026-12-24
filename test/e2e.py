@@ -2,7 +2,7 @@
 """The whole firmware in QEMU, against a real SolidPing server in test mode on localhost:4000.
 
 Goes through the setup by touching the screen, then checks that what happens on the server shows on the display.
-Leaves a picture of each step in build-qemu/screens/.
+Leaves a picture of each step in build-qemu/screens/, and the log of the display when a step fails.
 """
 
 import json
@@ -104,21 +104,30 @@ def refused(path):
 
 def main():
     os.makedirs(SCREENS, exist_ok=True)
-    api = Api()
     console = Console()
+    try:
+        steps(console, Api())
+    except SystemExit:
+        picture(console, "failed")
+        with open(os.path.join(SCREENS, "failed.txt"), "w") as file:
+            file.write(json.dumps(console.status()) + "\n" + console.log())
+        raise
+
+
+def steps(console, api):
     time.sleep(6)
 
     # Setup, touched through the USB console.
-    picture(console, "01-networks")
+    networks = picture(console, "01-networks")
     console.tap(100, 66)
     time.sleep(0.5)
     type_text(console, "wrong horse")
     time.sleep(2.5)
     picture(console, "02-wrong-password")
-    console.tap(20, 20)  # back to the networks, where the text is kept
-    time.sleep(0.5)
+    console.tap(20, 20)
+    until("is back to the networks", lambda: console.shot() == networks)  # it looks for them again
     console.tap(100, 66)
-    time.sleep(0.5)
+    time.sleep(0.5)  # the text is kept
     for _ in "wrong horse":
         console.tap(300, 180)
     type_text(console, "correct horse")
@@ -189,6 +198,7 @@ def main():
     api.call("POST", f"/orgs/test/incidents/{incident['uid']}/resolve", {})
     picture(console, "14-revoked")
     print(json.dumps(console.status()))
+
 
 if __name__ == "__main__":
     main()

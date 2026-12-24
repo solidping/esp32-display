@@ -1,4 +1,5 @@
-// Draws the interface on a computer, without the display: `sim <directory>` writes one PNG for each screen.
+// Draws the interface on a computer, without the display: `sim <directory>` writes one PNG for each screen, then checks
+// that quick taps are not lost.
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -7,6 +8,7 @@
 
 #include "fake.h"
 #include "lvgl.h"
+#include "pages.h"
 #include "plat.h"
 #include "png.h"
 #include "ui.h"
@@ -20,6 +22,7 @@ static uint32_t s_ms = 60000;
 static uint16_t s_screen[240][320];
 static lv_point_t s_finger;
 static bool s_pressed;
+static bool s_scan_takes_time;
 
 // Platform
 
@@ -29,7 +32,7 @@ void plat_backlight(int percent, int ramp_ms) {}
 void plat_led(uint32_t rgb) {}
 void plat_play(sound_t sound, int volume) {}
 void plat_save_prefs(const prefs_t *prefs) {}
-void plat_scan(void) {}
+void plat_scan(void) { fake_store.scan = s_scan_takes_time ? STEP_RUNNING : fake_store.scan; }
 void plat_join(const char *ssid, const char *password) {}
 void plat_join_cancel(void) {}
 void plat_check_server(const char *url) { fake_store.server_check = STEP_DONE; }
@@ -337,7 +340,7 @@ static const struct {
 
 static void write_file(void *file, const void *data, size_t size) { fwrite(data, 1, size, file); }
 
-static void show(int index, const char *directory)
+static void start(void)
 {
     lv_init();
     lv_tick_set_cb(get_tick);
@@ -352,6 +355,11 @@ static void show(int index, const char *directory)
     fake_connected();
     fake_store.heard_ms += HOUR * 1000;
     ui_init(&s_prefs);
+}
+
+static void show(int index, const char *directory)
+{
+    start();
     SCREENS[index].show();
     changed();
     run(900);
@@ -367,23 +375,74 @@ static void show(int index, const char *directory)
     fclose(file);
 }
 
+// Taps
+
+static void hold(int x, int y, int ms, int then_ms)
+{
+    s_finger = (lv_point_t){x, y};
+    for (int i = 0; i < ms + then_ms; i++) {
+        s_pressed = i < ms;
+        s_ms++;
+        lv_timer_handler();
+    }
+}
+
+static void expect(const char *what, page_t page)
+{
+    if (ui_page() != page) {
+        fprintf(stderr, "%s: page %d instead of %d\n", what, ui_page(), page);
+        exit(1);
+    }
+}
+
+// A finger can touch a page as soon as it opens, whatever the timers of LVGL were doing.
+static void check_quick_taps(void)
+{
+    start();
+    changed();
+    for (int i = 0; i < 200; i++) {
+        hold(295, 20, 60, 40);
+        hold(20, 20, 60, 700 + i);
+        expect("back, 40 ms after the page opened", PAGE_OVERVIEW);
+    }
+
+    fake_new_device();
+    fake_networks();
+    ui_restart();
+    run(1000);
+    hold(100, 66, 60, 700);
+    expect("a network", PAGE_PASSWORD);
+    s_scan_takes_time = true;
+    hold(20, 20, 60, 50);
+    fake_store.scan = STEP_DONE;
+    fake_store.version++;
+    run(50);
+    hold(100, 66, 60, 100);
+    expect("a network, 50 ms after it was found again", PAGE_PASSWORD);
+}
+
 int main(int argc, char **argv)
 {
     if (argc != 2) {
         fprintf(stderr, "usage: %s <directory>\n", argv[0]);
         return 2;
     }
-    // The interface keeps its state in static variables: one process for each screen.
+    // The interface keeps its state in static variables: one process for each screen, and one for the taps.
     int failed = 0;
-    for (int i = 0; i < (int)(sizeof(SCREENS) / sizeof(SCREENS[0])); i++) {
+    int count = sizeof(SCREENS) / sizeof(SCREENS[0]);
+    for (int i = 0; i <= count; i++) {
         if (fork() == 0) {
-            show(i, argv[1]);
+            if (i < count) {
+                show(i, argv[1]);
+            } else {
+                check_quick_taps();
+            }
             exit(0);
         }
         int status;
         wait(&status);
         if (status != 0) {
-            fprintf(stderr, "%s failed\n", SCREENS[i].name);
+            fprintf(stderr, "%s failed\n", i < count ? SCREENS[i].name : "quick taps");
             failed = 1;
         }
     }

@@ -56,6 +56,7 @@ prefs_t ui_prefs;
 static place_t s_places[DEPTH_MAX]; // the last one is on screen
 static int s_depth;
 static bool s_moved; // s_places changed, the screen did not yet
+static lv_timer_t *s_tick;
 static bool s_dirty;
 static bool s_now; // draw without waiting for the finger to be away for a while
 static unsigned s_seen; // version of the store on screen
@@ -97,12 +98,18 @@ void ui_redraw(void)
     s_now = true;
 }
 
+static void moved(void)
+{
+    s_moved = true;
+    lv_timer_ready(s_tick); // until it is drawn, a finger touches the page before
+}
+
 static void place(int depth, page_t page, const char *uid)
 {
     s_depth = depth;
     s_places[depth] = (place_t){.page = page};
     lv_strlcpy(s_places[depth].uid, uid != NULL ? uid : "", UID_SIZE);
-    s_moved = true;
+    moved();
 }
 
 static void remember_scroll(void)
@@ -127,7 +134,7 @@ void ui_back(void)
 {
     if (s_depth > 0) {
         s_depth--;
-        s_moved = true;
+        moved();
     }
 }
 
@@ -139,7 +146,7 @@ void ui_back_to(page_t page)
     if (ui_page() != page) {
         place(0, page, NULL);
     }
-    s_moved = true;
+    moved();
 }
 
 void ui_home(page_t page)
@@ -285,11 +292,12 @@ static void draw(void)
     s_drawn_ms = plat_uptime_ms();
     s_was_stale = ui_stale();
     PAGE[ui_page()].draw(root);
+    // LVGL places the new objects at the next refresh. A finger read before that would fall through them.
+    lv_obj_update_layout(root);
 
     if (s_scroll == NULL || scroll <= 0) {
         return;
     }
-    lv_obj_update_layout(s_scroll);
     for (int i = 0; i < s_rows_count && anchor[0] != '\0'; i++) {
         if (strcmp(s_rows[i].uid, anchor) == 0) {
             scroll = lv_obj_get_y(s_rows[i].obj) + offset;
@@ -447,6 +455,7 @@ static void tick(lv_timer_t *timer)
     if (((s_moved || s_now) && !touched) || (s_dirty && now >= s_busy_until_ms)) {
         if (s_moved) {
             enter();
+            s_busy_until_ms = 0; // nothing of the new page is under the finger yet: what it waits for shows at once
         }
         draw();
     }
@@ -470,7 +479,7 @@ void ui_init(const prefs_t *prefs)
     lv_obj_t *screen = lv_screen_active();
     set_fill(screen, C_BG);
     lv_obj_remove_flag(screen, LV_OBJ_FLAG_SCROLLABLE);
+    s_tick = lv_timer_create(tick, TICK_MS, NULL);
     ui_home(PAGE_BOOT);
     s_seen = plat_store()->version - 1;
-    lv_timer_create(tick, TICK_MS, NULL);
 }
