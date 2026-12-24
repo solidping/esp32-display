@@ -6,4 +6,3 @@ dist/
 node_modules/
 components/lvgl/lvgl/
 __pycache__/
-/build-site/
