@@ -1,0 +1,7 @@
+build/
+build-*/
+sdkconfig
+sdkconfig.old
+dist/
+node_modules/
+components/lvgl/lvgl/
