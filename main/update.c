@@ -26,7 +26,7 @@
 
 #define DAY_S (24 * 60 * 60)
 #define RETRY_S (60 * 60)
-#define CONFIRM_RETRY_MS 5000
+#define CONFIRM_RETRY_MS 20000 // each one logs its error, and the log kept in memory is short
 #define UNUSED_MS (60 * 1000)        // without a touch: nobody uses the display
 #define UNUSED_SETUP_MS (600 * 1000) // someone looks for a password, or approves the display on a phone
 
@@ -97,21 +97,22 @@ static bool look(release_t *release)
     return true;
 }
 
-static bool is_wanted(const release_t *release)
+// STEP_RUNNING: to install. STEP_DONE: nothing newer. STEP_REFUSED: newer, but it did not work here.
+static step_t compare(const release_t *release)
 {
     const char *running = esp_app_get_description()->version;
     if (!is_newer(release->version, running)) {
         ESP_LOGI(TAG, "version %s is up to date", running);
-        return false;
+        return STEP_DONE;
     }
     esp_app_desc_t failed;
     const esp_partition_t *partition = esp_ota_get_last_invalid_partition();
     if (partition != NULL && esp_ota_get_partition_description(partition, &failed) == ESP_OK &&
         strncmp(failed.version, release->version, sizeof(failed.version)) == 0) {
         ESP_LOGW(TAG, "version %s did not work on this display, waiting for the next one", release->version);
-        return false;
+        return STEP_REFUSED;
     }
-    return true;
+    return STEP_RUNNING;
 }
 
 static bool is_online(void)
@@ -230,7 +231,10 @@ static void give_up(void *arg)
 static void confirm(void)
 {
     static release_t release;
-    while (!is_online() || !look(&release)) {
+    while (!is_online()) {
+        vTaskDelay(pdMS_TO_TICKS(1000));
+    }
+    while (!look(&release)) {
         vTaskDelay(pdMS_TO_TICKS(CONFIRM_RETRY_MS));
     }
     esp_timer_stop(s_deadline);
@@ -270,18 +274,20 @@ static void run(void *arg)
         }
         s_requested = false;
         bool answered = look(&release);
-        if (answered && is_wanted(&release)) {
+        step_t step = answered ? compare(&release) : STEP_NO_ANSWER;
+        if (answered) {
             state_lock();
             strcpy(state.update.version, release.version);
-            state.update.installing = true;
+            state.update.installing = step == STEP_RUNNING;
             state.update.percent = 0;
             state_show();
+        }
+        if (step == STEP_RUNNING) {
             install(&release);
             answered = false;
-            show_result(STEP_REFUSED);
-        } else {
-            show_result(answered ? STEP_DONE : STEP_NO_ANSWER);
+            step = STEP_REFUSED;
         }
+        show_result(step);
         wait(answered ? DAY_S : RETRY_S);
     }
 }

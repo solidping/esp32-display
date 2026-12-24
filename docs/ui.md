@@ -242,7 +242,7 @@ Header `Settings`. List like 5.2, rows h 52: icon rel 12,16 `muted`; label `md` 
 
 **SolidPing.** Rows: `Server`, `Organization`, `Connection` (`Live`, `Every 30 s`, `Not live`). Button 8,188,304,44, `panel` background, `down` text: `Sign out`. It opens a message (5.7): `log-out`, `Sign out of acme?`, `This display shows nothing until someone approves it again. Your checks keep running.`, `Cancel` / `Sign out` (`down_fill`). Wi-Fi is kept. Changing the server = sign out, then setup from the server step.
 
-**Updates.** Card 8,48,304,52 like the one of the sound: `Automatic`. Row `Version` at y 108. Below, `sm` `muted` 16,140,288: `Installed when nobody uses the display.` (nothing when not automatic), then the last result: `Looking for a new version…`, `This is the latest version.`, `Version 1.1.0 could not be installed.`, `No answer from the update site.` Button 8,188,304,44 `Update now`, hidden while it looks. A test build shows only `This build does not update itself. Install a new version over USB.`
+**Updates.** Card 8,48,304,52 like the one of the sound: `Automatic`. Row `Version` at y 108. Below, `sm` `muted` 16,140,288: `Installed when nobody uses the display.` (nothing when not automatic), then the last result: `Looking for a new version…`, `This is the latest version.`, `Version 1.1.0 could not be installed.` (also when it was installed before and did not work), `No answer from the update site.` Button 8,188,304,44 `Update now`, hidden while it looks. A test build shows only `This build does not update itself. Install a new version over USB.`
 
 **About.** Logo 48x48 at 16,52; `SolidPing display` `lg` 76,64. Rows from y 108: `Version`, `Address`, `Uptime`, `Free memory` (`5.1 MB`), `Server version`. Scrolls.
 

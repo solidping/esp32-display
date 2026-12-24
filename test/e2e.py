@@ -215,6 +215,7 @@ def updates(console):
     says("starts the one before", "App version:      90.0.1")
     Updates.is_down = Updates.is_down_after_firmware = False
     says("does not try it again", "90.0.2 did not work on this display", "update")
+    until("says so", lambda: console.status()["updateResult"] == "not installed")
     server.shutdown()
 
 
