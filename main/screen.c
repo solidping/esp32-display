@@ -80,7 +80,8 @@ static void read_remote(lv_indev_t *indev, lv_indev_data_t *data)
     static int64_t since;
     if (xQueueReceive(s_touches, &touch, 0)) {
         since = plat_uptime_ms();
-        data->continue_reading = uxQueueMessagesWaiting(s_touches) > 0; // a short tap is two of them
+        // A short tap is two of them. What it opens is drawn before the next one.
+        data->continue_reading = touch.down && uxQueueMessagesWaiting(s_touches) > 0;
     } else if (plat_uptime_ms() - since > REMOTE_HOLD_MS) {
         touch.down = false;
     }
