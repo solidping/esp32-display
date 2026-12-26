@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/solidping/esp32-display/compare/v0.1.0...v0.2.0) (2026-12-26)
+
+
+### Features
+
+* show the name SolidPing under the logo at startup ([#3](https://github.com/solidping/esp32-display/issues/3)) ([fbb3168](https://github.com/solidping/esp32-display/commit/fbb31680ec1224ab17569c99822c25027c74d8b5))
+
 ## 0.1.0 (2026-12-24)
 
 
