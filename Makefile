@@ -12,8 +12,9 @@ GID := $(shell id -g)
 NAME := $(BOARD)$(if $(TEST),-test)$(if $(EXTRA),-$(basename $(notdir $(EXTRA))))
 BUILD := build-$(NAME)
 # build-ccache/ keeps what was compiled: a build from scratch, here or in CI, compiles only what changed.
+# ESP-IDF writes a -specs file in each build folder: compared by date, as ccache does by default, nothing is ever reused.
 IDF = docker run --rm --user $(UID):$(GID) -v $(CURDIR):/project -w /project -e HOME=/tmp \
-	-e CCACHE_DIR=/project/build-ccache -e CCACHE_MAXSIZE=200M \
+	-e CCACHE_DIR=/project/build-ccache -e CCACHE_MAXSIZE=200M -e CCACHE_COMPILERCHECK=content \
 	-e IDF_GIT_SAFE_DIR=/project espressif/idf:$(IDF_VERSION)
 LVGL := components/lvgl/lvgl
 
