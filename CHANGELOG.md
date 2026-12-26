@@ -5,7 +5,12 @@
 
 ### Features
 
-* show the name SolidPing under the logo at startup ([#3](https://github.com/solidping/esp32-display/issues/3)) ([fbb3168](https://github.com/solidping/esp32-display/commit/fbb31680ec1224ab17569c99822c25027c74d8b5))
+* The start screen shows the name SolidPing under the logo ([#3](https://github.com/solidping/esp32-display/issues/3)) ([fbb3168](https://github.com/solidping/esp32-display/commit/fbb31680ec1224ab17569c99822c25027c74d8b5))
+
+
+### Dependencies
+
+* The firmware is built with LVGL 9.6.1 ([#7](https://github.com/solidping/esp32-display/issues/7)) ([f6bb2bf](https://github.com/solidping/esp32-display/commit/f6bb2bff95dc2bda6bfa379b15ae00b52668fcbf))
 
 ## 0.1.0 (2026-12-24)
 
