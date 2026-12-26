@@ -1,5 +1,7 @@
 # The firmware builds in Espressif's Docker image, the simulator with the C compiler of the computer.
+# renovate: datasource=docker depName=espressif/idf
 IDF_VERSION := v6.1.1
+# renovate: datasource=github-releases depName=lvgl/lvgl
 LVGL_VERSION := v9.4.0
 BOARD ?= fnk0104
 
@@ -53,6 +55,7 @@ test-unit:
 	build-host/unit
 
 # Needs the SolidPing server of this version in Docker, or one that already runs in test mode on port 4000.
+# renovate: datasource=docker depName=solidping/solidping packageName=ghcr.io/solidping/solidping
 SOLIDPING_VERSION := 0.78.0
 test: test-unit
 	$(MAKE) build BOARD=qemu

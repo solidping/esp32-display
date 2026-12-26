@@ -1,0 +1,63 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended"
+  ],
+  "prConcurrentLimit": 3,
+  "packageRules": [
+    {
+      "description": "Minor/patch: automerge with squash once CI passes. Renovate merges itself (platformAutomerge off): this repo has no required checks, so GitHub's native auto-merge would merge before CI finishes.",
+      "matchUpdateTypes": [
+        "minor",
+        "patch"
+      ],
+      "addLabels": [
+        "deps"
+      ],
+      "automerge": true,
+      "automergeType": "pr",
+      "automergeStrategy": "squash",
+      "platformAutomerge": false
+    },
+    {
+      "matchManagers": [
+        "github-actions"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch"
+      ],
+      "groupName": "github-actions (non-major)"
+    },
+    {
+      "description": "Major updates: no automerge",
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "addLabels": [
+        "deps"
+      ],
+      "automerge": false
+    },
+    {
+      "description": "ESP-IDF and LVGL end up in every display in use, and the emulator covers neither the panel, the touch, the sound nor the radio: try them on a real board, then merge by hand. Must stay AFTER the automerge rules: the last matching rule wins.",
+      "matchDepNames": [
+        "espressif/idf",
+        "lvgl/lvgl"
+      ],
+      "automerge": false
+    }
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "The versions of the Makefile: ESP-IDF (Docker image), LVGL, and the SolidPing server of the tests",
+      "managerFilePatterns": [
+        "/(^|/)Makefile$/"
+      ],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)( packageName=(?<packageName>\\S+))?\\n\\w+_VERSION := (?<currentValue>\\S+)"
+      ]
+    }
+  ]
+}
