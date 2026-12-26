@@ -220,7 +220,8 @@ lv_obj_t *scroll_area(lv_obj_t *root)
 {
     int height = 240 - CONTENT_Y - (ui_stale() ? 28 : 0);
     s_scroll = box(root, 0, CONTENT_Y, 320, height);
-    lv_obj_add_flag(s_scroll, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_clickable(s_scroll, true);
+    lv_obj_set_scrollable(s_scroll, true);
     lv_obj_set_scroll_dir(s_scroll, LV_DIR_VER);
     lv_obj_set_scrollbar_mode(s_scroll, LV_SCROLLBAR_MODE_AUTO);
     lv_obj_set_style_width(s_scroll, 3, LV_PART_SCROLLBAR);
@@ -512,7 +513,7 @@ void ui_init(const prefs_t *prefs)
     ui_prefs = *prefs;
     lv_obj_t *screen = lv_screen_active();
     set_fill(screen, C_BG);
-    lv_obj_remove_flag(screen, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_scrollable(screen, false);
     s_tick = lv_timer_create(tick, TICK_MS, NULL);
     ui_home(PAGE_BOOT);
     s_seen = plat_store()->version - 1;

@@ -189,7 +189,7 @@ static void draw_full(void)
     bool resolved = s_state == RESOLVED;
     uint32_t color = resolved ? C_FG : is_red() ? C_WHITE : C_BG;
     s_root = box(lv_layer_top(), 0, 0, 320, 240);
-    lv_obj_add_flag(s_root, LV_OBJ_FLAG_CLICKABLE); // nothing goes through
+    lv_obj_set_clickable(s_root, true); // nothing goes through
     set_fill(s_root, resolved ? C_PANEL : is_red() ? C_DOWN_FILL : C_DEGRADED);
 
     char value[64];

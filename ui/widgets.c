@@ -31,7 +31,8 @@ lv_obj_t *box(lv_obj_t *parent, int x, int y, int w, int h)
     lv_obj_t *obj = lv_obj_create(parent);
     lv_obj_set_pos(obj, x, y);
     lv_obj_set_size(obj, w, h);
-    lv_obj_remove_flag(obj, LV_OBJ_FLAG_CLICKABLE | LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_set_clickable(obj, false);
+    lv_obj_set_scrollable(obj, false);
     return obj;
 }
 
@@ -120,7 +121,7 @@ lv_obj_t *spinner(lv_obj_t *parent, int x, int y, int size)
     lv_obj_t *obj = lv_spinner_create(parent);
     lv_obj_set_pos(obj, x, y);
     lv_obj_set_size(obj, size, size);
-    lv_obj_remove_flag(obj, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_clickable(obj, false);
     int width = size > 24 ? 4 : 2;
     lv_obj_set_style_arc_width(obj, width, LV_PART_MAIN);
     lv_obj_set_style_arc_color(obj, lv_color_hex(C_INPUT), LV_PART_MAIN);
@@ -131,7 +132,7 @@ lv_obj_t *spinner(lv_obj_t *parent, int x, int y, int size)
 
 void on_click(lv_obj_t *obj, lv_event_cb_t callback, void *user)
 {
-    lv_obj_add_flag(obj, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_clickable(obj, true);
     lv_obj_add_event_cb(obj, callback, LV_EVENT_CLICKED, user);
 }
 

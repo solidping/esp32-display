@@ -52,7 +52,7 @@ static void switch_card(lv_obj_t *root, const char *label, bool on, lv_event_cb_
     lv_obj_t *toggle = lv_switch_create(card);
     lv_obj_set_pos(toggle, 240, 12);
     lv_obj_set_size(toggle, 52, 28);
-    lv_obj_remove_flag(toggle, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_clickable(toggle, false);
     lv_obj_set_state(toggle, LV_STATE_CHECKED, on);
     set_fill(toggle, on ? C_PRIMARY_FILL : C_INPUT);
     lv_obj_set_style_radius(toggle, LV_RADIUS_CIRCLE, 0);
@@ -115,7 +115,7 @@ static void range_card(lv_obj_t *root, int y, const char *label, const range_t *
     lv_obj_add_event_cb(slider, on_range, LV_EVENT_RELEASED, (void *)range);
     if (!enabled) {
         lv_obj_set_style_opa_layered(card, LV_OPA_40, 0);
-        lv_obj_remove_flag(slider, LV_OBJ_FLAG_CLICKABLE);
+        lv_obj_set_clickable(slider, false);
     }
 }
 

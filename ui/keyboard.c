@@ -221,7 +221,7 @@ void keyboard_page(lv_obj_t *root, keyboard_t kind, const char *title, bool erro
     s_keys = lv_buttonmatrix_create(root);
     lv_obj_set_pos(s_keys, 0, 80);
     lv_obj_set_size(s_keys, 320, 160);
-    lv_obj_remove_flag(s_keys, LV_OBJ_FLAG_CLICK_FOCUSABLE);
+    lv_obj_set_click_focusable(s_keys, false);
     lv_obj_set_style_pad_all(s_keys, 2, 0);
     lv_obj_set_style_pad_gap(s_keys, 4, 0);
     lv_obj_set_style_bg_color(s_keys, lv_color_hex(C_INPUT), LV_PART_ITEMS);
@@ -230,7 +230,7 @@ void keyboard_page(lv_obj_t *root, keyboard_t kind, const char *title, bool erro
     lv_obj_set_style_text_font(s_keys, &font_lg, LV_PART_ITEMS);
     lv_obj_set_style_text_color(s_keys, lv_color_hex(C_FG), LV_PART_ITEMS);
     lv_obj_set_style_bg_color(s_keys, lv_color_hex(C_PRIMARY_FILL), LV_PART_ITEMS | LV_STATE_PRESSED);
-    lv_obj_add_flag(s_keys, LV_OBJ_FLAG_SEND_DRAW_TASK_EVENTS);
+    lv_obj_set_send_draw_task_events(s_keys, true);
     lv_obj_add_event_cb(s_keys, on_draw, LV_EVENT_DRAW_TASK_ADDED, NULL);
     lv_obj_add_event_cb(s_keys, on_key, LV_EVENT_VALUE_CHANGED, NULL);
     set_mode(MODE_LOWER);

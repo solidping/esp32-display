@@ -1,5 +1,5 @@
 # SolidPing display: UI spec
-320x240 landscape, RGB565, LVGL 9.4, single touch. Coordinates are absolute `x, y, w, h` in px unless marked "rel" (relative to the parent). Text sits in a box: align it vertically to the **middle** of the box height. Every width below was measured with Inter, and the main screens were drawn once at 1:1.
+320x240 landscape, RGB565, LVGL 9.6, single touch. Coordinates are absolute `x, y, w, h` in px unless marked "rel" (relative to the parent). Text sits in a box: align it vertically to the **middle** of the box height. Every width below was measured with Inter, and the main screens were drawn once at 1:1.
 
 ## 1. Principles
 1. **Three distances.** 3 m: a number, its colour, its icon. 1.5 m: which check. 40 cm: everything else.
