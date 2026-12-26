@@ -2,7 +2,7 @@
 # renovate: datasource=docker depName=espressif/idf
 IDF_VERSION := v6.1.1
 # renovate: datasource=github-releases depName=lvgl/lvgl
-LVGL_VERSION := v9.4.0
+LVGL_VERSION := v9.6.1
 BOARD ?= fnk0104
 
 UID := $(shell id -u)
