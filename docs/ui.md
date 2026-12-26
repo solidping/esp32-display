@@ -304,7 +304,7 @@ No header. Icon 64 `muted` at 128,12. Title `lg` centred 16,84,288,24. Text `md`
 
 **Updating:** the only screen that nothing but an alert can cover, and that no touch leaves. Bands 0,0,320,8 and 0,232,320,8, `refresh-cw` 64 px at 128,24 and the bar all take the colour of the LED (6.6) and change with it. `Updating to version 1.1.0` `lg` centred y 100, bar 32,140,256,12 on `input`, `42%` `md` centred y 160, `Keep it plugged in. It restarts by itself.` `sm` `muted` centred y 186. An automatic update starts only after 60 s without a touch (10 min when the display is not signed in). When it fails, the display opens Settings, Updates, which says so.
 
-**Boot:** logo 96x96 at 112,48; `md` `muted` centred y 168: `Connecting to acme-office…`, then `Loading…`. After 30 s add a button 8,188,304,44 `Change network` or, when Wi-Fi is up, `Open settings`. Keep retrying for ever: after a power cut the router starts slower than the display. Never fall back to setup alone.
+**Boot:** logo 96x96 at 112,20; `SolidPing` `xl` centred 8,120,304,34; `md` `muted` centred y 168: `Connecting to acme-office…`, then `Loading…`. After 30 s add a button 8,188,304,44 `Change network` or, when Wi-Fi is up, `Open settings`. Keep retrying for ever: after a power cut the router starts slower than the display. Never fall back to setup alone.
 
 ## 6. Behaviour
 ### 6.1 Is the data live?

@@ -36,7 +36,8 @@ void page_boot(lv_obj_t *root)
     const store_t *store = plat_store();
     lv_obj_t *image = lv_image_create(root);
     lv_image_set_src(image, &logo);
-    lv_obj_set_pos(image, 112, 48);
+    lv_obj_set_pos(image, 112, 20);
+    align_center(text(root, 8, 120, 304, 34, &font_xl, C_FG, "SolidPing"));
     char value[64];
     if (store->online || store->ssid[0] == '\0') {
         snprintf(value, sizeof(value), "Loading…");
