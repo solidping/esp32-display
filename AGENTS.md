@@ -21,6 +21,8 @@ Firmware (C, ESP-IDF, LVGL) of a status display for SolidPing (`../solidping`). 
 - `main/remote.c` has no authentication: it is only in a test build (`TEST=1`), never in a release, in CI's `firmware-fnk0104` or on by default.
 - Never copy code from Freenove's repository: its license (CC BY-NC-SA) does not allow it here.
 - Fonts hold a limited set of characters: `scripts/fonts.sh` makes them.
+- Renovate reads the `# renovate:` comments of the `Makefile`: keep each one right above its version. Its ESP-IDF and LVGL PRs are never
+  merged automatically: try them on a real display first.
 - Never name a real company: use `acme`. PR titles are conventional commits.
 
 ## Commands
