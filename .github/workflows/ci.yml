@@ -14,6 +14,11 @@ jobs:
             test: 1
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/cache@v5
+        with:
+          path: build-ccache
+          key: ${{ matrix.name }}-ccache-${{ github.sha }}
+          restore-keys: ${{ matrix.name }}-ccache-
       - run: make build TEST=${{ matrix.test }}
       - uses: actions/upload-artifact@v7
         with:
@@ -37,9 +42,15 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 26
-      # The ESP-IDF image takes 13 GB: unused SDKs of the runner make room for it.
-      - run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
+      - uses: actions/cache@v5
+        with:
+          path: build-ccache
+          key: qemu-ccache-${{ github.sha }}
+          restore-keys: qemu-ccache-
+      - run: df -h /
       - run: make test
+      - run: df -h / && du -sh build-ccache
+        if: always()
       - uses: actions/upload-artifact@v7
         if: failure()
         with:

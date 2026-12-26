@@ -11,7 +11,9 @@ GID := $(shell id -g)
 # EXTRA=file.defaults: more options, for a trial.
 NAME := $(BOARD)$(if $(TEST),-test)$(if $(EXTRA),-$(basename $(notdir $(EXTRA))))
 BUILD := build-$(NAME)
+# build-ccache/ keeps what was compiled: a build from scratch, here or in CI, compiles only what changed.
 IDF = docker run --rm --user $(UID):$(GID) -v $(CURDIR):/project -w /project -e HOME=/tmp \
+	-e CCACHE_DIR=/project/build-ccache -e CCACHE_MAXSIZE=200M \
 	-e IDF_GIT_SAFE_DIR=/project espressif/idf:$(IDF_VERSION)
 LVGL := components/lvgl/lvgl
 
