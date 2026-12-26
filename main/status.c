@@ -15,8 +15,9 @@ char *status_json(void)
         [STEP_NO_ANSWER] = "no answer",
     };
     cJSON *status = cJSON_CreateObject();
-    cJSON_AddStringToObject(status, "name", plat_name());
+    // First: scripts/remote.py finds the answer by it.
     cJSON_AddStringToObject(status, "version", plat_version());
+    cJSON_AddStringToObject(status, "name", plat_name());
     cJSON_AddNumberToObject(status, "uptimeS", plat_uptime_ms() / 1000);
     cJSON_AddNumberToObject(status, "time", plat_time());
     cJSON_AddNumberToObject(status, "resetReason", esp_reset_reason());
