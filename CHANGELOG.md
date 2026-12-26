@@ -5,8 +5,8 @@
 
 ### Bug Fixes
 
-* read the status of a display over USB again ([#13](https://github.com/solidping/esp32-display/issues/13)) ([5eaf415](https://github.com/solidping/esp32-display/commit/5eaf41561042b0a14a84f7602d59a7f13978981f))
-* show the server version after a restart ([#11](https://github.com/solidping/esp32-display/issues/11)) ([af9579b](https://github.com/solidping/esp32-display/commit/af9579bb9851d1694029496f8f7b5492808b1b32))
+* Settings, About still shows the server version after a restart, and follows the updates of the server ([#11](https://github.com/solidping/esp32-display/issues/11)) ([af9579b](https://github.com/solidping/esp32-display/commit/af9579bb9851d1694029496f8f7b5492808b1b32))
+* `scripts/remote.py` reads the status of a display over USB again, whatever its firmware version ([#13](https://github.com/solidping/esp32-display/issues/13)) ([5eaf415](https://github.com/solidping/esp32-display/commit/5eaf41561042b0a14a84f7602d59a7f13978981f))
 
 ## [0.3.0](https://github.com/solidping/esp32-display/compare/v0.2.0...v0.3.0) (2026-12-26)
 
