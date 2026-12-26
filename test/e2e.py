@@ -70,6 +70,11 @@ class Api:
         with opener.open(urllib.request.Request(SERVER + path, data, headers, method=method), timeout=10) as answer:
             return json.loads(answer.read() or b"null")
 
+    def version(self):
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        with opener.open(SERVER.removesuffix("/v1") + "/mgmt/version", timeout=10) as answer:
+            return json.loads(answer.read())["version"]
+
     def open_incidents(self):
         return self.call("GET", "/orgs/test/incidents?state=active&size=1")["pagination"]["total"]
 
@@ -323,6 +328,8 @@ def steps(console, api):
     console.ask("restart", lambda line: "Calling app_main" in line)
     time.sleep(3)
     until("is live again after a restart", lambda: console.status()["link"] == "live")
+    server_version = api.version()
+    check("knows the version of the server after a restart", console.status()["serverVersion"] == server_version)
     tokens = api.call("GET", "/auth/tokens")["data"]
     token = max((t for t in tokens if t.get("name") == "SolidPing display"), key=lambda token: token["createdAt"])
     api.call("DELETE", f"/auth/tokens/{token['uid']}")
