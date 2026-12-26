@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/solidping/esp32-display/compare/v0.2.0...v0.3.0) (2026-12-26)
+
+
+### Features
+
+* give the display a recognizable name on the network ([#10](https://github.com/solidping/esp32-display/issues/10)) ([4166d72](https://github.com/solidping/esp32-display/commit/4166d72516bcfbbfd06dd2ce45eb3afc18967ed1))
+
 ## [0.2.0](https://github.com/solidping/esp32-display/compare/v0.1.0...v0.2.0) (2026-12-26)
 
 
