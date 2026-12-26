@@ -5,7 +5,7 @@ menu "SolidPing display"
         default "https://solidping.io"
 
     config DISPLAY_BOARD_ID
-        string "Board id: the name of boards/<id>.defaults, and of its updates"
+        string "Board id: the name of boards/<id>.defaults, of its updates, and part of its name on the network"
         default "fnk0104"
 
     config DISPLAY_UPDATE_URL

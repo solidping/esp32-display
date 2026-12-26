@@ -37,4 +37,5 @@ void plat_set_automatic_updates(bool on);
 void plat_open_check(const char *uid); // keeps store.details up to date. NULL: no check is open.
 
 const char *plat_version(void);
+const char *plat_name(void); // on the network
 int plat_free_memory(void);

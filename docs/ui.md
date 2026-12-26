@@ -244,7 +244,8 @@ Header `Settings`. List like 5.2, rows h 52: icon rel 12,16 `muted`; label `md` 
 
 **Updates.** Card 8,48,304,52 like the one of the sound: `Automatic`. Row `Version` at y 108. Below, `sm` `muted` 16,140,288: `Installed when nobody uses the display.` (nothing when not automatic), then the last result: `Looking for a new version…`, `This is the latest version.`, `Version 1.1.0 could not be installed.` (also when it was installed before and did not work), `No answer from the update site.` Button 8,188,304,44 `Update now`, hidden while it looks. A test build shows only `This build does not update itself. Install a new version over USB.`
 
-**About.** Logo 48x48 at 16,52; `SolidPing display` `lg` 76,64. Rows from y 108: `Version`, `Address`, `Uptime`, `Free memory` (`5.1 MB`), `Server version`. Scrolls.
+**About.** Logo 48x48 at 16,52; `SolidPing display` `lg` 76,54; under it, at 76,80, its name on the network, `sm` muted
+(`solidping-display-fnk0104-a71c`), to find it in the list of a router. Rows from y 108: `Version`, `Address`, `Uptime`, `Free memory` (`5.1 MB`), `Server version`. Scrolls.
 
 ### 5.6 Setup
 **Choose a network.** Header without back on first run (title at x 16). `refresh-cw` at 286,10, hit 272,0,48,44. Rows h 44, gap 4: signal icon rel 12,12 `fg`; name `md` rel 44,12,w 204; `lock` rel 272,12 `muted`. Strongest first, one row per name. Enterprise networks: 40% opacity, `lock` replaced by `sm` `Not supported` (name w 140), not tappable. Last row: `Other network…` (keyboard for the name, then for the password). While scanning: spinner 40 px at 140,100, `Looking for networks…` `md` centred y 156. Nothing found, `md` `muted` wrap 16,60,288: `No network found. This display only sees 2.4 GHz networks.` and button 8,188,304,44 `Search again`.
