@@ -146,6 +146,26 @@ static bool fetch_organization(void)
     return true;
 }
 
+// For the page About. On each connection: a server that was updated has restarted. Nothing else depends on it, so a
+// proxy that refuses this address says nothing about the access token.
+static void fetch_server_version(void)
+{
+    char url[300];
+    char version[sizeof(state.server_version)];
+    snprintf(url, sizeof(url), "%s/api/mgmt/version", s_settings.server);
+    if (!api_request(&s_api, url, s_settings.token, NULL) || s_api.status != 200 ||
+        !parse_text(s_api.body, "version", version, sizeof(version))) {
+        ESP_LOGW(TAG, "the server does not give its version");
+        return;
+    }
+    state_lock();
+    if (s_epoch == s_epoch_used && strcmp(state.server_version, version) != 0) {
+        strlcpy(state.server_version, version, sizeof(state.server_version));
+        state.version++;
+    }
+    state_unlock();
+}
+
 static bool fetch_incidents(void)
 {
     return get_org("/incidents?state=active&with=check&size=50") && parse_incidents(s_api.body, &s_board);
@@ -424,6 +444,9 @@ static bool run_once(void)
     bool wanted = plat_uptime_ms() >= s_socket_refused_until;
     bool open = wanted && open_socket(&live);
     bool fetched = fetch_board(); // after the subscription: nothing is missed in between
+    if (fetched) {
+        fetch_server_version();
+    }
     if (fetched && open) {
         follow(&live);
         set_link(LINK_DOWN);

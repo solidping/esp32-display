@@ -29,6 +29,7 @@ char *status_json(void)
     cJSON_AddNumberToObject(status, "rssi", state.rssi);
     cJSON_AddStringToObject(status, "address", state.address);
     cJSON_AddStringToObject(status, "server", state.server);
+    cJSON_AddStringToObject(status, "serverVersion", state.server_version);
     cJSON_AddBoolToObject(status, "signedIn", state.signed_in);
     cJSON_AddBoolToObject(status, "accessLost", state.access_lost);
     cJSON_AddStringToObject(status, "approvalCode", state.approval == STEP_RUNNING ? state.approval_code : "");
