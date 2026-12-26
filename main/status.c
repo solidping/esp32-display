@@ -15,6 +15,7 @@ char *status_json(void)
         [STEP_NO_ANSWER] = "no answer",
     };
     cJSON *status = cJSON_CreateObject();
+    cJSON_AddStringToObject(status, "name", plat_name());
     cJSON_AddStringToObject(status, "version", plat_version());
     cJSON_AddNumberToObject(status, "uptimeS", plat_uptime_ms() / 1000);
     cJSON_AddNumberToObject(status, "time", plat_time());

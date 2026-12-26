@@ -12,4 +12,5 @@ docker run -d --name esp32-display-qemu --network host -v "$PWD/build-qemu:/buil
 	-serial tcp:127.0.0.1:8073,server=on,wait=off \
 	-drive file=/build/flash.bin,if=mtd,format=raw \
 	-global driver=timer.esp32s3.timg,property=wdt_disable,value=true \
-	-nic user,model=open_eth,hostfwd=tcp:127.0.0.1:8072-:80 >/dev/null
+	-object filter-dump,id=dump,netdev=net,file=/build/network.pcap \
+	-nic user,id=net,model=open_eth,hostfwd=tcp:127.0.0.1:8072-:80 >/dev/null

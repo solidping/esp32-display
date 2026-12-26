@@ -285,7 +285,8 @@ void page_about(lv_obj_t *root)
     lv_image_set_pivot(image, 0, 0);
     lv_image_set_scale(image, LV_SCALE_NONE / 2);
     lv_obj_set_pos(image, 16, 8);
-    text(area, 76, 20, 0, 24, &font_lg, C_FG, "SolidPing display");
+    text(area, 76, 10, 0, 24, &font_lg, C_FG, "SolidPing display");
+    text(area, 76, 36, 236, 16, &font_sm, C_MUTED, plat_name());
     int y = 64;
     info(area, &y, "Version", plat_version());
     info(area, &y, "Address", store->online ? store->address : "Not connected");

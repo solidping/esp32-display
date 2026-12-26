@@ -13,6 +13,7 @@
 #include "freertos/task.h"
 #include "link.h"
 #include "log.h"
+#include "name.h"
 #include "plat.h"
 #include "remote.h"
 #include "screen.h"
@@ -90,6 +91,8 @@ void app_main(void)
 
     ESP_ERROR_CHECK(esp_netif_init());
     ESP_ERROR_CHECK(esp_event_loop_create_default());
+    name_init();
+    ESP_LOGI(TAG, "name %s", plat_name());
     wifi_init();
     if (settings.ssid[0] != '\0') {
         wifi_join_forever(settings.ssid, settings.password);
