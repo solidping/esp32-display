@@ -21,7 +21,8 @@ real board, where the colours, the sound and the LED are still to be checked.
 ## Board
 
 [Freenove ESP32-S3 Display 2.8"](https://github.com/Freenove/Freenove_ESP32_S3_Display), the version with touch
-(FNK0104B). A speaker must be plugged into its speaker connector to hear anything.
+(FNK0104B), for example [on Amazon](https://www.amazon.com/dp/B0FSQF6FKN). A plain ESP32 board that looks the same
+does not work: the firmware needs the ESP32-S3. A speaker must be plugged into its speaker connector to hear anything.
 
 ## Flash
 
