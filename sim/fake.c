@@ -13,6 +13,7 @@ store_t fake_store;
 
 const store_t *plat_store(void) { return &fake_store; }
 const char *plat_version(void) { return "1.0.0"; }
+const char *plat_name(void) { return "solidping-display-fnk0104-a71c"; }
 int plat_free_memory(void) { return 5347737; }
 
 void add_incident(incident_kind_t kind, const char *name, const char *region, int minutes, bool acknowledged)

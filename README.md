@@ -39,6 +39,10 @@ On the screen: choose the Wi-Fi network, type its password, keep `https://solidp
 own server. The display then shows a QR code: open it on a phone, check the code and approve. Choose "No expiration"
 there, otherwise the display asks again after 90 days.
 
+On the Wi-Fi network it is called `solidping-display-fnk0104-xxxx`, where `xxxx` is the end of its MAC address: Settings, About
+shows the name to look for in the list of your router. A router that already knows the display may keep the old name until it
+joins again, or until you rename it there.
+
 It only reads. Its access can be revoked from SolidPing, among the API tokens. Tested with SolidPing 0.78.
 
 ## Updates

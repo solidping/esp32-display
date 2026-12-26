@@ -13,6 +13,7 @@ Commands, several in a row if needed:
 import base64
 import json
 import os
+import re
 import select
 import sys
 import termios
@@ -95,8 +96,10 @@ class Usb:
         return base64.b64decode("".join(line for line in lines if " " not in line))  # the log can write in between
 
     def status(self):
-        line = self.ask("status", lambda line: '{"version"' in line)[-1]
-        return json.loads(line[line.index('{"version"') :])
+        # The first field: "name" since 0.3.0, "version" before.
+        start = re.compile(r'\{"(name|version)"')
+        line = self.ask("status", start.search)[-1]
+        return json.loads(line[start.search(line).start() :])
 
     def log(self):
         lines = self.ask("log", lambda line: line.endswith("-----END LOG-----"))

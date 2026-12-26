@@ -1,6 +1,8 @@
 name: CI
 on:
   push:
+    # Not the tags: a release tags a commit of main, which has its own run.
+    branches: ["**"]
 permissions:
   contents: read
 jobs:

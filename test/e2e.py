@@ -247,6 +247,12 @@ def main():
 def steps(console, api):
     time.sleep(6)
 
+    # Host name, option 12 of DHCP: the number, the length, the text.
+    name = console.status()["name"].encode()
+    with open(os.path.join(ROOT, "build-qemu", "network.pcap"), "rb") as file:
+        check("gives its own name to the router",
+              re.fullmatch(rb"solidping-display-qemu-[0-9a-f]{4}", name) and bytes([12, len(name)]) + name in file.read())
+
     # Setup, touched through the USB console.
     networks = picture(console, "01-networks")
     console.tap(100, 66)
