@@ -56,7 +56,7 @@ test-unit:
 
 # Needs the SolidPing server of this version in Docker, or one that already runs in test mode on port 4000.
 # renovate: datasource=docker depName=solidping/solidping packageName=ghcr.io/solidping/solidping
-SOLIDPING_VERSION := 0.78.0
+SOLIDPING_VERSION := 0.78.1
 test: test-unit
 	$(MAKE) build BOARD=qemu
 	test/run.sh $(SOLIDPING_VERSION)
