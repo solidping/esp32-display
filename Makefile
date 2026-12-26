@@ -28,7 +28,7 @@ build: $(LVGL)/lvgl.h
 $(LVGL)/lvgl.h:
 	rm -rf $(LVGL)
 	git clone -q --depth 1 --branch $(LVGL_VERSION) --filter=blob:none --sparse https://github.com/lvgl/lvgl.git $(LVGL)
-	git -C $(LVGL) sparse-checkout set src
+	git -C $(LVGL) sparse-checkout set include src
 
 # build-host/screens/*.png: every screen, drawn by the code of the display.
 CFLAGS := -g -O1 -Wall -Werror -Wno-unused-function -fsanitize=address,undefined -DLV_CONF_INCLUDE_SIMPLE -DLV_LVGL_H_INCLUDE_SIMPLE \

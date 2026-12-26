@@ -2,7 +2,7 @@
 #ifndef LV_CONF_H // LVGL looks at this name
 #define LV_CONF_H
 
-#define LV_COLOR_DEPTH 16
+#define LV_COLOR_FORMAT_DEFAULT LV_COLOR_FORMAT_RGB565
 #define LV_USE_OS LV_OS_NONE
 #define LV_DEF_REFR_PERIOD 33
 
@@ -12,7 +12,6 @@
 #define LV_USE_STDLIB_SPRINTF LV_STDLIB_CLIB
 
 #include <stdlib.h>
-#define LV_ASSERT_HANDLER_INCLUDE <stdlib.h>
 #define LV_ASSERT_HANDLER abort();
 
 #define LV_USE_LOG 1
