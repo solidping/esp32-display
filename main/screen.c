@@ -6,6 +6,7 @@
 #include "esp_attr.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
+#include "esp_system.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/queue.h"
 #include "freertos/semphr.h"
@@ -101,6 +102,13 @@ static uint32_t get_tick(void)
     return (uint32_t)plat_uptime_ms();
 }
 
+// Not after an update or a crash: they come at any hour.
+static bool was_switched_on(void)
+{
+    esp_reset_reason_t reason = esp_reset_reason();
+    return reason == ESP_RST_POWERON || reason == ESP_RST_USB;
+}
+
 static void run(void *arg)
 {
     lv_init();
@@ -118,10 +126,15 @@ static void run(void *arg)
     state_lock();
     ui_init(&s_prefs);
     state_unlock();
+    bool plays_start = s_prefs.sound && was_switched_on();
     while (true) {
         state_lock();
         uint32_t wait_ms = lv_timer_handler();
         state_unlock();
+        if (plays_start && s_frame > 0) { // with the logo
+            plays_start = false;
+            plat_play(SOUND_START, s_prefs.volume);
+        }
         vTaskDelay(pdMS_TO_TICKS(LV_CLAMP(1, wait_ms, 30)));
     }
 }
@@ -166,7 +179,7 @@ void plat_led(uint32_t rgb)
 
 void plat_play(sound_t sound, int volume)
 {
-    board_play(sound == SOUND_RED, volume);
+    board_play(sound, volume);
 }
 
 void screen_init(const prefs_t *prefs)

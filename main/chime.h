@@ -4,10 +4,10 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-typedef enum { CHIME_DOWN, CHIME_DEGRADED } chime_t; // the order of SCORES
+typedef enum { CHIME_SIGNATURE, CHIME_DOWN, CHIME_DEGRADED } chime_t; // the order of SCORES
 
 #define CHIME_RATE 16000 // Hz
-#define CHIME_PARTIALS 12 // three notes at a time
+#define CHIME_PARTIALS 20 // the five notes of the signature
 
 // One decaying sine: y[n] = a * y[n-1] - b * y[n-2]. Two multiplications per sample, no table.
 typedef struct {
