@@ -1,8 +1,10 @@
 // Runs on the computer: `make test-unit`.
 #include <assert.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
+#include "chime.h"
 #include "parse.h"
 #include "ring.h"
 #include "text.h"
@@ -93,8 +95,33 @@ static void test_url(void)
     assert(!url_split("status.acme.com", &url));
 }
 
+static void test_chime(void)
+{
+    static const int seconds_x10[] = {[CHIME_DOWN] = 18, [CHIME_DEGRADED] = 15};
+    for (chime_t sound = CHIME_DOWN; sound <= CHIME_DEGRADED; sound++) {
+        static chime_state_t chime;
+        int16_t block[100];
+        int samples = 0, peak = 0;
+        bool more = true;
+        chime_start(&chime, sound);
+        while (more) {
+            more = chime_render(&chime, block, 100);
+            samples += 100;
+            for (int i = 0; i < 100; i++) {
+                peak = abs(block[i]) > peak ? abs(block[i]) : peak;
+            }
+        }
+        assert(samples == seconds_x10[sound] * CHIME_RATE / 10);
+        assert(peak > 12000 && peak < 32767); // loud, never clipped
+        assert(abs(block[99]) < 50);          // ends without a click
+        chime_render(&chime, block, 100);
+        assert(block[0] == 0 && block[99] == 0);
+    }
+}
+
 int main(void)
 {
+    test_chime();
     test_text();
     test_ring();
     test_parse();
