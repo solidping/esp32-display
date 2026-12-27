@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/solidping/esp32-display/compare/v0.3.1...v0.4.0) (2026-12-27)
+
+
+### Features
+
+* A new alert plays the SolidPing sounds instead of plain beeps: three descending notes, twice, for a red alert, and two rising notes for an orange one. The red alert now lasts 3.6 s instead of about 1.1 s. The volume setting does not change ([#17](https://github.com/solidping/esp32-display/issues/17)) ([434cf39](https://github.com/solidping/esp32-display/commit/434cf39525868c602c607d8731abf087bde151d6))
+
 ## [0.3.1](https://github.com/solidping/esp32-display/compare/v0.3.0...v0.3.1) (2026-12-26)
 
 
