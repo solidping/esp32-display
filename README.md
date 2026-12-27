@@ -15,6 +15,7 @@ real board, where the colours, the sound and the LED are still to be checked.
 - The number of open incidents and of failing checks, a list of each, and the details of every line.
 - Live over a permanent WebSocket. The screen says so when it is not live, and never shows green without proof.
 - A new incident takes the whole screen and plays a sound, with its own volume in the settings.
+- It plays the SolidPing signature when it is switched on, not after an update.
 - It updates itself, and shows it with a light that flashes in three colours.
 - Two brightness levels: normal, and while an incident is open.
 

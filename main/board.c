@@ -171,9 +171,9 @@ bool board_touch(int *x, int *y)
     return touch_read(x, y);
 }
 
-void board_play(bool red, int volume)
+void board_play(sound_t sound, int volume)
 {
-    sound_play(red, volume);
+    sound_play(sound, volume);
 }
 
 void board_init(void (*on_drawn)(void))

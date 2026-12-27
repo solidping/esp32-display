@@ -208,6 +208,7 @@ def updates(console):
     Updates.seconds = 0
     says("runs the new version, and keeps it", "version 90.0.1 works, it is kept")
     check("says its version", version() == "90.0.1")
+    check("starts without a sound after an update", "start sound" not in console.log())
     until("is live after an update", lambda: console.status()["link"] == "live")
     update()
     until("has the latest version", lambda: console.status()["updateResult"] == "latest version")
@@ -252,6 +253,8 @@ def steps(console, api):
     with open(os.path.join(ROOT, "build-qemu", "network.pcap"), "rb") as file:
         check("gives its own name to the router",
               re.fullmatch(rb"solidping-display-qemu-[0-9a-f]{4}", name) and bytes([12, len(name)]) + name in file.read())
+
+    check("plays the signature when it is switched on", console.log().count("start sound at 50%") == 1)
 
     # Setup, touched through the USB console.
     networks = picture(console, "01-networks")

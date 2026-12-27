@@ -22,7 +22,7 @@
 #define VOLUME_0_DB 0xbf // half a dB per step
 
 typedef struct {
-    bool red;
+    sound_t sound;
     int volume;
 } request_t;
 
@@ -94,6 +94,8 @@ static void play_chime(chime_t sound)
 
 static void run(void *arg)
 {
+    static const chime_t CHIMES[] = {
+        [SOUND_RED] = CHIME_DOWN, [SOUND_ORANGE] = CHIME_DEGRADED, [SOUND_START] = CHIME_SIGNATURE};
     request_t request;
     while (true) {
         xQueueReceive(s_requests, &request, portMAX_DELAY);
@@ -102,8 +104,8 @@ static void run(void *arg)
         ESP_ERROR_CHECK(i2s_channel_enable(s_output));
         gpio_set_level(PIN_AMPLIFIER_OFF, 0);
         play_silence(60); // the amplifier takes a moment to start
-        play_chime(request.red ? CHIME_DOWN : CHIME_DEGRADED);
-        if (request.red) {
+        play_chime(CHIMES[request.sound]);
+        if (request.sound == SOUND_RED) {
             play_chime(CHIME_DOWN);
         }
         play_silence(150); // what is still in the buffers, before the amplifier stops
@@ -138,10 +140,10 @@ void sound_init(i2c_master_bus_handle_t bus)
     xTaskCreate(run, "sound", 4096, NULL, 6, NULL);
 }
 
-void sound_play(bool red, int volume)
+void sound_play(sound_t sound, int volume)
 {
     if (s_requests != NULL) {
-        request_t request = {red, volume};
+        request_t request = {sound, volume};
         xQueueOverwrite(s_requests, &request);
     }
 }

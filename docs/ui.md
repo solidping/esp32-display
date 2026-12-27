@@ -350,6 +350,7 @@ IDLE ── new incident(s) ─┬─ finger down, or a touch in the last 15 s,
 - One sound per alert, at most one every 30 s whatever arrives. Never repeated.
 - Red: G5, D5, B flat 4 (784, 587, 466 Hz), 150 ms apart, 1.8 s with its tail, twice. Orange: G5, C6 (784, 1047 Hz), 300 ms apart, once. A wooden mallet, computed by `main/chime.c`.
 - Level 10 to 100 by 10, mapped to -36…0 dB. Release of the slider plays the red sound once. Turning the switch on plays it too. Default: on, 50%.
+- Start: the SolidPing signature, G4, D5, G5 (392, 587, 784 Hz) 300 ms apart, then B5 (988 Hz) 600 ms later, 3.6 s with its tail, once, when the logo appears. Same switch and level. Only when the display is switched on: silent after an update or a crash, which come at any hour.
 - No sound for a resolved incident or a lost connection.
 
 ### 6.5 Backlight
