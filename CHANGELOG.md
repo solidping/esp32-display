@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/solidping/esp32-display/compare/v0.4.0...v0.5.0) (2026-12-27)
+
+
+### Features
+
+* The display plays the SolidPing signature when it is switched on, as the logo appears. It follows the sound switch and the volume of the settings, and stays silent when the display restarts after an update or a crash ([#19](https://github.com/solidping/esp32-display/issues/19)) ([3dc0af9](https://github.com/solidping/esp32-display/commit/3dc0af9fdd07b331a3e6fb9d1f79da2d662b2ab3))
+
 ## [0.4.0](https://github.com/solidping/esp32-display/compare/v0.3.1...v0.4.0) (2026-12-27)
 
 
