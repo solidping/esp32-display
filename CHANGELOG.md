@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/solidping/esp32-display/compare/v0.3.1...v0.4.0) (2026-12-27)
+
+
+### Features
+
+* **sound:** play the SolidPing sounds for an alert ([#17](https://github.com/solidping/esp32-display/issues/17)) ([434cf39](https://github.com/solidping/esp32-display/commit/434cf39525868c602c607d8731abf087bde151d6))
+
 ## [0.3.1](https://github.com/solidping/esp32-display/compare/v0.3.0...v0.3.1) (2026-12-26)
 
 
