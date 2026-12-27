@@ -1,8 +1,7 @@
 // ES8311 audio codec, then an amplifier and the speaker.
 #include "sound.h"
 
-#include <math.h>
-
+#include "chime.h"
 #include "driver/gpio.h"
 #include "driver/i2s_std.h"
 #include "esp_log.h"
@@ -16,22 +15,11 @@
 #define PIN_OUT 8
 #define PIN_AMPLIFIER_OFF 1
 #define ADDRESS 0x18
-#define RATE 16000
-#define AMPLITUDE 24000
-#define FADE_MS 8
+#define BLOCK 128 // samples
 #define TIMEOUT_MS 100
 
 #define REG_VOLUME 0x32
 #define VOLUME_0_DB 0xbf // half a dB per step
-
-typedef struct {
-    int hz; // 0: silence. A frequency of -1 ends the tune.
-    int ms;
-} note_t;
-
-static const note_t RED[] = {{988, 120}, {0, 40},   {1175, 120}, {0, 40},   {1319, 120}, {0, 250},
-                             {988, 120}, {0, 40},   {1175, 120}, {0, 40},   {1319, 120}, {-1, 0}};
-static const note_t ORANGE[] = {{988, 120}, {0, 40}, {1175, 120}, {-1, 0}};
 
 typedef struct {
     bool red;
@@ -73,21 +61,34 @@ static bool start_codec(void)
     return true;
 }
 
-static void play_note(const note_t *note)
+// Both channels carry the same sound.
+static void write_samples(const int16_t *mono, int count)
 {
-    int16_t samples[128][2];
-    int total = note->ms * RATE / 1000;
-    int fade = FADE_MS * RATE / 1000;
-    for (int done = 0; done < total;) {
-        int count = 0;
-        for (; count < 128 && done < total; count++, done++) {
-            int edge = done < total - done ? done : total - done;
-            float level = edge < fade ? (float)edge / fade : 1;
-            samples[count][0] = samples[count][1] =
-                (int16_t)(AMPLITUDE * level * sinf(2 * (float)M_PI * note->hz * done / RATE));
-        }
-        size_t written;
-        i2s_channel_write(s_output, samples, count * sizeof(samples[0]), &written, portMAX_DELAY);
+    int16_t samples[BLOCK][2];
+    for (int i = 0; i < count; i++) {
+        samples[i][0] = samples[i][1] = mono[i];
+    }
+    size_t written;
+    i2s_channel_write(s_output, samples, count * sizeof(samples[0]), &written, portMAX_DELAY);
+}
+
+static void play_silence(int ms)
+{
+    static const int16_t silence[BLOCK];
+    for (int left = ms * CHIME_RATE / 1000; left > 0; left -= BLOCK) {
+        write_samples(silence, left < BLOCK ? left : BLOCK);
+    }
+}
+
+static void play_chime(chime_t sound)
+{
+    static chime_state_t chime;
+    int16_t mono[BLOCK];
+    bool more = true;
+    chime_start(&chime, sound);
+    while (more) {
+        more = chime_render(&chime, mono, BLOCK);
+        write_samples(mono, BLOCK);
     }
 }
 
@@ -100,11 +101,12 @@ static void run(void *arg)
         write_register(REG_VOLUME, VOLUME_0_DB - 2 * below_db);
         ESP_ERROR_CHECK(i2s_channel_enable(s_output));
         gpio_set_level(PIN_AMPLIFIER_OFF, 0);
-        play_note(&(note_t){0, 60}); // the amplifier takes a moment to start
-        for (const note_t *note = request.red ? RED : ORANGE; note->hz >= 0; note++) {
-            play_note(note);
+        play_silence(60); // the amplifier takes a moment to start
+        play_chime(request.red ? CHIME_DOWN : CHIME_DEGRADED);
+        if (request.red) {
+            play_chime(CHIME_DOWN);
         }
-        play_note(&(note_t){0, 150}); // what is still in the buffers, before the amplifier stops
+        play_silence(150); // what is still in the buffers, before the amplifier stops
         gpio_set_level(PIN_AMPLIFIER_OFF, 1);
         ESP_ERROR_CHECK(i2s_channel_disable(s_output));
     }
@@ -120,7 +122,7 @@ void sound_init(i2c_master_bus_handle_t bus)
     channel.auto_clear = true;
     ESP_ERROR_CHECK(i2s_new_channel(&channel, &s_output, NULL));
     i2s_std_config_t config = {
-        .clk_cfg = I2S_STD_CLK_DEFAULT_CONFIG(RATE),
+        .clk_cfg = I2S_STD_CLK_DEFAULT_CONFIG(CHIME_RATE),
         .slot_cfg = I2S_STD_PHILIPS_SLOT_DEFAULT_CONFIG(I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_STEREO),
         .gpio_cfg = {.mclk = PIN_MCLK, .bclk = PIN_BCLK, .ws = PIN_WS, .dout = PIN_OUT, .din = I2S_GPIO_UNUSED},
     };

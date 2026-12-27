@@ -1,7 +1,7 @@
 if(CONFIG_DISPLAY_QEMU)
     set(board_src board_qemu.c wifi_qemu.c)
 else()
-    set(board_src board.c sound.c touch.c wifi.c)
+    set(board_src board.c chime.c sound.c touch.c wifi.c)
 endif()
 
 if(CONFIG_DISPLAY_REMOTE)
