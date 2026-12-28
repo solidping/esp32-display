@@ -23,8 +23,9 @@ sends the report. Nothing else is asked: no text to type.
 - An alert on screen is closed, as by `Dismiss`, before the report page opens.
 - Ignored on `PAGE_PASSWORD` and `PAGE_APPROVE` (a password, a code that gives access), `PAGE_INSTALLING`, and the
   report page itself.
-- **First step of the work: check on the real board that the FT6336U reports two fingers reliably for 2 s.** If it does
-  not, stop and ask Florent for another gesture.
+- Checked on the real board on 2026-12-29: the FT6336U reported two points without a gap during three holds of 7.9, 6.8 and
+  12.7 s. The second finger was seen up to 165 ms after the first, and lifting them can pass through one point for a reading:
+  the hold is counted from the second finger, and LVGL must not take that last finger for a touch.
 
 ### 2. The page
 
