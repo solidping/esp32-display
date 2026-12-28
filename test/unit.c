@@ -4,7 +4,9 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "cJSON.h"
 #include "chime.h"
+#include "form.h"
 #include "parse.h"
 #include "ring.h"
 #include "text.h"
@@ -119,8 +121,94 @@ static void test_chime(void)
     }
 }
 
+// The text of the line `index` of recentErrors.
+static const char *error_line(const cJSON *context, int index)
+{
+    return cJSON_GetStringValue(cJSON_GetArrayItem(cJSON_GetObjectItem(context, "recentErrors"), index));
+}
+
+static void test_context(void)
+{
+    static const char status[] = "{\"version\":\"1.0.0\",\"network\":\"acme-office\",\"approvalCode\":\"K7QF-2MXP\","
+                                 "\"server\":\"https://solidping.io\"}";
+    // Colours, quotes, a backslash, a CRLF, and characters cut at both ends, as the ring of the log does.
+    static const char log[] = "\xa9 cut\n\x1b[0;32mI (1) wifi: \"acme\" \\ ok\x1b[0m\r\nCaf\xc3\xa9\t!\nhalf \xe2\x82\n";
+    char *text = form_context("1.0.0", "fnk0104", status, log);
+    cJSON *context = cJSON_Parse(text);
+    assert(context != NULL);
+    const char *agent = cJSON_GetStringValue(cJSON_GetObjectItem(context, "userAgent"));
+    assert(strcmp(agent, "SolidPing display 1.0.0 (fnk0104)") == 0);
+    assert(strcmp(cJSON_GetStringValue(cJSON_GetObjectItem(context, "build")), "1.0.0") == 0);
+    assert(strcmp(cJSON_GetStringValue(cJSON_GetObjectItem(context, "viewport")), "320x240") == 0);
+    assert(strcmp(cJSON_GetStringValue(cJSON_GetObjectItem(context, "platform")), "ESP32-S3") == 0);
+    assert(strstr(text, "K7QF") == NULL && strstr(text, "acme-office") == NULL && strstr(text, "approvalCode") == NULL &&
+           strstr(text, "\"network\"") == NULL);
+    assert(strstr(error_line(context, 0), "https://solidping.io") != NULL);
+    assert(strcmp(error_line(context, 1), "? cut") == 0);
+    assert(strcmp(error_line(context, 2), "I (1) wifi: \"acme\" \\ ok") == 0);
+    assert(strcmp(error_line(context, 3), "Caf\xc3\xa9 !") == 0);
+    assert(strcmp(error_line(context, 4), "half ??") == 0);
+    assert(cJSON_GetArraySize(cJSON_GetObjectItem(context, "recentErrors")) == 5);
+    cJSON_Delete(context);
+    cJSON_free(text);
+
+    static char many[4000];
+    size_t length = 0;
+    for (int i = 0; i < 150; i++) {
+        length += snprintf(many + length, sizeof(many) - length, "line %d\n", i);
+    }
+    text = form_context("1.0.0", "qemu", "not JSON", many);
+    context = cJSON_Parse(text);
+    assert(cJSON_GetArraySize(cJSON_GetObjectItem(context, "recentErrors")) == 101);
+    assert(strcmp(error_line(context, 0), "status not available") == 0);
+    assert(strcmp(error_line(context, 1), "line 50") == 0 && strcmp(error_line(context, 100), "line 149") == 0);
+    cJSON_Delete(context);
+    cJSON_free(text);
+}
+
+static void test_form(void)
+{
+    static char body[2000];
+    static const char picture[] = {'\x89', 'P', 'N', 'G', '\0', '\r', '\n'};
+    char comment[100];
+    form_comment(comment, sizeof(comment), REPORT_LOOKS_WRONG, "incidents");
+    assert(strcmp(comment, "Display: looks wrong (incidents)") == 0);
+    form_comment(comment, sizeof(comment), REPORT_NOT_RESPONDING, "check");
+    assert(strcmp(comment, "Display: not responding (check)") == 0);
+
+    form_t form = {
+        .url = "esp32-display://incidents",
+        .comment = comment,
+        .org = "acme",
+        .context = "{\"a\":\"b\"}",
+        .picture = picture,
+        .picture_length = sizeof(picture),
+    };
+    size_t length = form_write(&form, NULL);
+    assert(length < sizeof(body) && form_write(&form, body) == length);
+    static const char start[] = "--" FORM_BOUNDARY "\r\nContent-Disposition: form-data; name=\"url\"\r\n\r\n"
+                                "esp32-display://incidents\r\n--" FORM_BOUNDARY "\r\n";
+    static const char end[] = "name=\"screenshot\"; filename=\"screen.png\"\r\nContent-Type: image/png\r\n\r\n"
+                              "\x89PNG\0\r\n\r\n--" FORM_BOUNDARY "--\r\n";
+    assert(memcmp(body, start, sizeof(start) - 1) == 0);
+    assert(memcmp(body + length - (sizeof(end) - 1), end, sizeof(end) - 1) == 0);
+    assert(strstr(body, "name=\"org\"\r\n\r\nacme\r\n") != NULL);
+    assert(strstr(body, "name=\"context\"\r\n\r\n{\"a\":\"b\"}\r\n") != NULL);
+    form.org = ""; // not signed in
+    memset(body, 0, sizeof(body));
+    form_write(&form, body);
+    assert(strstr(body, "name=\"org\"") == NULL);
+
+    assert(form_step(201) == STEP_DONE);
+    assert(form_step(0) == STEP_NO_ANSWER && form_step(500) == STEP_NO_ANSWER && form_step(503) == STEP_NO_ANSWER);
+    assert(form_step(404) == STEP_REFUSED && form_step(429) == STEP_REFUSED && form_step(413) == STEP_REFUSED);
+    assert(form_step(200) == STEP_REFUSED && form_step(301) == STEP_REFUSED && form_step(400) == STEP_REFUSED);
+}
+
 int main(void)
 {
+    test_context();
+    test_form();
     test_chime();
     test_text();
     test_ring();

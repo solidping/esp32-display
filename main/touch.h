@@ -5,4 +5,4 @@
 #include "driver/i2c_master.h"
 
 void touch_init(i2c_master_bus_handle_t bus);
-bool touch_read(int *x, int *y); // where the finger is, in pixels of the screen
+int touch_read(int *x, int *y); // how many fingers (0 to 2), and where the first one is, in pixels of the screen

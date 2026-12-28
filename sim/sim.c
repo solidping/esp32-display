@@ -1,5 +1,6 @@
 // Draws the interface on a computer, without the display: `sim <directory>` writes one PNG for each screen, then checks
-// that quick taps are not lost.
+// that quick taps are not lost, and
+// the two fingers that report a problem.
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -23,12 +24,16 @@ static uint16_t s_screen[240][320];
 static lv_point_t s_finger;
 static bool s_pressed;
 static bool s_scan_takes_time;
+static int s_fingers = 1; // down when s_pressed
+static int s_reports;
+static int s_backlight;
+static report_reason_t s_reason;
 
 // Platform
 
 int64_t plat_uptime_ms(void) { return s_ms; }
 int64_t plat_time(void) { return NOW; }
-void plat_backlight(int percent, int ramp_ms) {}
+void plat_backlight(int percent, int ramp_ms) { s_backlight = percent; }
 void plat_led(uint32_t rgb) {}
 void plat_play(sound_t sound, int volume) {}
 void plat_save_prefs(const prefs_t *prefs) {}
@@ -43,6 +48,14 @@ void plat_update(void) { fake_store.update.step = STEP_RUNNING; }
 void plat_set_automatic_updates(bool on) { fake_store.update.automatic = on; }
 void plat_open_check(const char *uid) {}
 
+void plat_report(report_reason_t reason)
+{
+    s_reports++;
+    s_reason = reason;
+    fake_store.report = STEP_RUNNING;
+    fake_store.version++;
+}
+
 static uint32_t get_tick(void) { return s_ms; }
 
 static void flush(lv_display_t *display, const lv_area_t *area, uint8_t *pixels) { lv_display_flush_ready(display); }
@@ -50,7 +63,8 @@ static void flush(lv_display_t *display, const lv_area_t *area, uint8_t *pixels)
 static void read_finger(lv_indev_t *indev, lv_indev_data_t *data)
 {
     data->point = s_finger;
-    data->state = s_pressed ? LV_INDEV_STATE_PRESSED : LV_INDEV_STATE_RELEASED;
+    bool pressed = ui_finger(indev, s_pressed ? s_fingers : 0, &s_screen[0][0]);
+    data->state = pressed ? LV_INDEV_STATE_PRESSED : LV_INDEV_STATE_RELEASED;
 }
 
 static void run(int ms)
@@ -88,6 +102,21 @@ static void changed(void)
 {
     fake_store.version++;
     run(700);
+}
+
+// One finger, then a second one for `ms`, then one alone for a reading, as the real panel does.
+static void two_fingers(int x, int y, int ms)
+{
+    s_finger = (lv_point_t){x, y};
+    s_pressed = true;
+    s_fingers = 1;
+    run(100);
+    s_fingers = 2;
+    run(ms);
+    s_fingers = 1;
+    run(30);
+    s_pressed = false;
+    run(200);
 }
 
 // Screens
@@ -311,6 +340,24 @@ static void setup_approve(void)
     tap(240, 210);
 }
 
+static void report_page(void)
+{
+    add_three_incidents();
+    fake_store.board.checks[CHECK_DOWN] = 12;
+    fake_store.board.checks[CHECK_UP] = 115;
+    changed();
+    two_fingers(160, 100, 2200);
+}
+
+static void report_sent(void)
+{
+    report_page();
+    run(700);
+    tap(244, 70);
+    fake_store.report = STEP_DONE;
+    changed();
+}
+
 static const struct {
     const char *name;
     void (*show)(void);
@@ -346,6 +393,8 @@ static const struct {
     {"setup-password", setup_password},
     {"setup-server", setup_server},
     {"setup-approve", setup_approve},
+    {"report", report_page},
+    {"report-sent", report_sent},
 };
 
 static void write_file(void *file, const void *data, size_t size) { fwrite(data, 1, size, file); }
@@ -431,6 +480,175 @@ static void check_quick_taps(void)
     expect("a network, 50 ms after it was found again", PAGE_PASSWORD);
 }
 
+// Two fingers
+
+static void expect_that(const char *what, bool condition)
+{
+    if (!condition) {
+        fprintf(stderr, "%s (page %d)\n", what, ui_page());
+        exit(1);
+    }
+}
+
+// Two incidents and failing checks, on the overview: every place under the fingers does something when clicked.
+static void overview(void)
+{
+    start();
+    add_three_incidents();
+    fake_store.board.checks[CHECK_DOWN] = 12;
+    fake_store.board.checks[CHECK_UP] = 115;
+    changed();
+    changed();
+    expect("the overview", PAGE_OVERVIEW);
+}
+
+static void check_hold(void)
+{
+    overview();
+    two_fingers(160, 100, 1000);
+    expect("two fingers for 1 s click nothing", PAGE_OVERVIEW);
+    hold(160, 100, 5000, 200);
+    expect("one finger held is a click, never a report", PAGE_INCIDENTS);
+    for (int i = 0; i < 20; i++) {
+        tap(20 + i * 10, 220);
+        drag(160, 200, 60);
+    }
+    expect_that("one finger that taps and scrolls never opens a report", ui_page() != PAGE_REPORT);
+}
+
+static void check_report(void)
+{
+    overview();
+    two_fingers(160, 100, 2100);
+    expect("two fingers for 2 s", PAGE_REPORT);
+    expect_that("the page of the picture", strcmp(ui_report_page(), "overview") == 0);
+    expect_that("a picture", ui_report_picture()[120 * 320 + 160] != 0);
+    two_fingers(160, 100, 3000);
+    expect("not from the report page itself", PAGE_REPORT);
+    tap(20, 20);
+    expect("back returns to the page", PAGE_OVERVIEW);
+    expect_that("back sends nothing", s_reports == 0);
+
+    two_fingers(300, 20, 2100); // over the gear
+    expect("two fingers over a button", PAGE_REPORT);
+    tap(20, 20);
+    run(2000);
+    ui_report(&s_screen[0][0]);
+    run(50);
+    tap(244, 70);
+    expect("a reason touched at once", PAGE_REPORT);
+    expect_that("sends nothing", s_reports == 0);
+    run(700);
+    tap(244, 164);
+    expect("a reason sends", PAGE_REPORT_SENT);
+    expect_that("that reason", s_reports == 1 && s_reason == REPORT_NOT_RESPONDING);
+    static const struct {
+        step_t step;
+        int status;
+    } RESULTS[] = {{STEP_DONE, 201},    {STEP_NO_ANSWER, 0},  {STEP_REFUSED, 404},
+                   {STEP_REFUSED, 429}, {STEP_REFUSED, 413}, {STEP_REFUSED, 400}};
+    for (size_t i = 0; i < sizeof(RESULTS) / sizeof(RESULTS[0]); i++) {
+        fake_store.report = RESULTS[i].step;
+        fake_store.report_status = RESULTS[i].status;
+        changed();
+        expect("a result stays on its page", PAGE_REPORT_SENT);
+    }
+    tap(160, 210);
+    expect("Close returns to the page before the report", PAGE_OVERVIEW);
+
+    two_fingers(160, 100, 2100);
+    run(125000);
+    expect("a report is dropped after 120 s", PAGE_OVERVIEW);
+}
+
+static void check_signed_out(void)
+{
+    start();
+    fake_store.signed_in = fake_store.loaded = false;
+    changed();
+    expect("setup", PAGE_SERVER);
+    two_fingers(160, 100, 2100);
+    expect("a display that is not signed in can report", PAGE_REPORT);
+    run(125000);
+    expect("its report is dropped too", PAGE_SERVER);
+}
+
+static void check_access_lost(void)
+{
+    overview();
+    fake_store.access_lost = true;
+    changed();
+    two_fingers(160, 100, 2100);
+    changed();
+    expect("lost access can be reported", PAGE_REPORT);
+}
+
+static void check_ignored(page_t page)
+{
+    start();
+    fake_store.signed_in = fake_store.loaded = false;
+    fake_store.ssid[0] = '\0';
+    changed();
+    if (page == PAGE_INSTALLING) {
+        updating();
+    } else {
+        ui_home(page);
+    }
+    changed();
+    expect("a page without report", page);
+    two_fingers(160, 60, 3000);
+    ui_report(&s_screen[0][0]);
+    run(100);
+    expect_that("ignores two fingers and the console", ui_page() != PAGE_REPORT);
+}
+
+static void check_password(void) { check_ignored(PAGE_PASSWORD); }
+static void check_approve(void) { check_ignored(PAGE_APPROVE); }
+static void check_installing(void) { check_ignored(PAGE_INSTALLING); }
+
+static void check_alert(void)
+{
+    overview();
+    run(20000);
+    add_incident(KIND_DOWN, "mail.acme.com", "Paris", 0, false);
+    fake_store.board.incidents[fake_store.board.incidents_count - 1].number = 50;
+    changed();
+    expect_that("a full alert", alert_is_full());
+    two_fingers(80, 210, 2100); // over Dismiss
+    expect("two fingers on an alert", PAGE_REPORT);
+    expect_that("close it", !alert_is_open());
+
+    run(20000);
+    add_incident(KIND_DOWN, "shop.acme.com", "Paris", 0, false);
+    fake_store.board.incidents[fake_store.board.incidents_count - 1].number = 51;
+    changed();
+    expect_that("a new incident is a banner over the report", alert_is_open() && !alert_is_full());
+    expect("which stays", PAGE_REPORT);
+}
+
+// A slider under the first finger is released, not left pressed for ever.
+static void check_slider(void)
+{
+    overview();
+    tap(295, 20);
+    tap(160, 126);
+    expect("brightness", PAGE_BRIGHTNESS);
+    two_fingers(100, 102, 2100);
+    expect("over a slider", PAGE_REPORT);
+    run(3000);
+    expect_that("the slider let go of the brightness", s_backlight == ui_prefs.brightness_incident);
+}
+
+static const struct {
+    const char *name;
+    void (*run)(void);
+} CHECKS[] = {
+    {"quick taps", check_quick_taps}, {"two fingers: the hold", check_hold}, {"report", check_report},
+    {"report, signed out", check_signed_out}, {"report, access lost", check_access_lost},
+    {"report, password", check_password}, {"report, approval", check_approve},
+    {"report, update", check_installing}, {"report, alerts", check_alert}, {"report, slider", check_slider},
+};
+
 int main(int argc, char **argv)
 {
     if (argc != 2) {
@@ -440,19 +658,20 @@ int main(int argc, char **argv)
     // The interface keeps its state in static variables: one process for each screen, and one for the taps.
     int failed = 0;
     int count = sizeof(SCREENS) / sizeof(SCREENS[0]);
-    for (int i = 0; i <= count; i++) {
+    int checks = sizeof(CHECKS) / sizeof(CHECKS[0]);
+    for (int i = 0; i < count + checks; i++) {
         if (fork() == 0) {
             if (i < count) {
                 show(i, argv[1]);
             } else {
-                check_quick_taps();
+                CHECKS[i - count].run();
             }
             exit(0);
         }
         int status;
         wait(&status);
         if (status != 0) {
-            fprintf(stderr, "%s failed\n", i < count ? SCREENS[i].name : "quick taps");
+            fprintf(stderr, "%s failed\n", i < count ? SCREENS[i].name : CHECKS[i - count].name);
             failed = 1;
         }
     }

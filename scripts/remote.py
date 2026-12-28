@@ -7,7 +7,9 @@ Over the network, only a test build (make build TEST=1):
     scripts/remote.py http://192.168.1.42 shot screen.png
 
 Commands, several in a row if needed:
-    shot FILE | tap X Y | swipe X1 Y1 X2 Y2 | wait SECONDS | status | log
+    shot FILE | tap X Y | swipe X1 Y1 X2 Y2 | report | wait SECONDS | status | log
+
+`report` opens the page "Report a problem", as two fingers held on the screen do.
 """
 
 import base64
@@ -46,6 +48,9 @@ class Network:
             self.touch(x1 + (x2 - x1) * step // 10, y1 + (y2 - y1) * step // 10, True)
             time.sleep(0.03)
         self.touch(x2, y2, False)
+
+    def report(self):
+        self.call("/report", "POST")
 
     def shot(self):
         return self.call("/screen.png")
@@ -90,6 +95,9 @@ class Usb:
     def swipe(self, *points):
         self.ask("swipe %d %d %d %d" % points, lambda line: line.endswith("ok"))
 
+    def report(self):
+        self.ask("report", lambda line: line.endswith("ok"))
+
     def shot(self):
         lines = self.ask("screen", lambda line: line.endswith("-----END PNG-----"))
         lines = after(lines, "-----BEGIN PNG-----")
@@ -119,6 +127,8 @@ def main(args):
             display.tap(*(int(args.pop(0)) for _ in range(2)))
         elif command == "swipe":
             display.swipe(*(int(args.pop(0)) for _ in range(4)))
+        elif command == "report":
+            display.report()
         elif command == "wait":
             time.sleep(float(args.pop(0)))
         elif command == "status":

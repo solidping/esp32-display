@@ -109,6 +109,9 @@ static void handle(const char *line)
     } else if (sscanf(line, "swipe %d %d %d %d", &x1, &y1, &x2, &y2) == 4) {
         swipe(x1, y1, x2, y2);
         log_answer("ok\n");
+    } else if (strcmp(line, "report") == 0) {
+        screen_report();
+        log_answer("ok\n");
     } else if (strcmp(line, "log") == 0) {
         print_log();
     } else if (strcmp(line, "update") == 0) {
@@ -123,7 +126,7 @@ static void handle(const char *line)
     } else if (strcmp(line, "restart") == 0) {
         esp_restart();
     } else {
-        log_answer("status | screen | tap x y | swipe x1 y1 x2 y2 | log | update | erase | restart\n");
+        log_answer("status | screen | tap x y | swipe x1 y1 x2 y2 | report | log | update | erase | restart\n");
     }
 }
 

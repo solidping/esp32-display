@@ -33,21 +33,21 @@ void touch_init(i2c_master_bus_handle_t bus)
     ESP_ERROR_CHECK(i2c_master_bus_add_device(bus, &config, &s_device));
 }
 
-bool touch_read(int *x, int *y)
+int touch_read(int *x, int *y)
 {
     uint8_t reg = REG_POINTS;
     uint8_t data[5];
     if (s_device == NULL || i2c_master_transmit_receive(s_device, &reg, 1, data, sizeof(data), TIMEOUT_MS) != ESP_OK) {
-        return false;
+        return 0;
     }
     int points = data[0] & 0x0f;
     if (points == 0 || points > 2) {
-        return false;
+        return 0;
     }
     // The panel counts from the corner of the portrait position, the screen is used in landscape.
     int across = (data[1] & 0x0f) << 8 | data[2];
     int down = (data[3] & 0x0f) << 8 | data[4];
     *x = down < WIDTH ? down : WIDTH - 1;
     *y = across < HEIGHT ? HEIGHT - 1 - across : 0;
-    return true;
+    return points;
 }

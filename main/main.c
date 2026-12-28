@@ -16,6 +16,7 @@
 #include "name.h"
 #include "plat.h"
 #include "remote.h"
+#include "report.h"
 #include "screen.h"
 #include "sdkconfig.h"
 #include "settings.h"
@@ -98,6 +99,7 @@ void app_main(void)
         wifi_join_forever(settings.ssid, settings.password);
     }
     setup_init();
+    report_init(); // before the link, which tells it that the server answers
     link_init();
     screen_init(&prefs); // after what the interface asks things from
     update_init();

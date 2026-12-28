@@ -12,6 +12,7 @@
 #include "link.h"
 #include "parse.h"
 #include "plat.h"
+#include "report.h"
 #include "settings.h"
 #include "state.h"
 #include "url.h"
@@ -95,6 +96,7 @@ void plat_sign_out(void)
 {
     state.signed_in = state.access_lost = false;
     link_reset();
+    report_drop();
     settings.token[0] = '\0';
     settings_save();
 }

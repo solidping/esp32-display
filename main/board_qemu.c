@@ -31,9 +31,9 @@ void board_draw(int x, int y, int width, int height, const void *pixels)
     s_on_drawn();
 }
 
-bool board_touch(int *x, int *y)
+int board_touch(int *x, int *y)
 {
-    return false;
+    return 0;
 }
 
 void board_backlight(int percent, int ramp_ms)

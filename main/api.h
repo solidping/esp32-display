@@ -18,6 +18,9 @@ typedef struct {
 // it is a GET. Sets the clock from the answer.
 bool api_request(api_t *api, const char *url, const char *token, const char *body);
 
+// A POST of anything. Follows no redirect. On a new api_t, it is sent once.
+bool api_post(api_t *api, const char *url, const char *token, const char *type, const void *body, size_t length);
+
 // Where the last answer came from, after the redirects.
 bool api_origin(api_t *api, char *out, size_t size);
 

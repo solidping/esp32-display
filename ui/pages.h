@@ -24,6 +24,8 @@ typedef enum {
     PAGE_SIGN_OUT,
     PAGE_UPDATES,
     PAGE_ABOUT,
+    PAGE_REPORT,      // a problem with the display, over any page
+    PAGE_REPORT_SENT, // what became of it
     PAGE_INSTALLING, // an update: the display restarts at the end
     PAGE_ACCESS_LOST,
     PAGE_NETWORKS, // the first page of the setup: all those after it belong to it
@@ -51,6 +53,8 @@ void page_solidping(lv_obj_t *root);
 void page_sign_out(lv_obj_t *root);
 void page_updates(lv_obj_t *root);
 void page_about(lv_obj_t *root);
+void page_report(lv_obj_t *root);
+void page_report_sent(lv_obj_t *root);
 void page_installing(lv_obj_t *root);
 void page_access_lost(lv_obj_t *root);
 void page_networks(lv_obj_t *root);
@@ -106,3 +110,4 @@ bool alert_is_full(void);
 int alert_dim(void); // brightness factor in percent, for the blink of a new alert
 uint32_t alert_color(void);
 void alert_reset(void); // the next board does not ring
+void alert_dismiss(void);

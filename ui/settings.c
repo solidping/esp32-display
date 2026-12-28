@@ -74,7 +74,8 @@ static void on_range(lv_event_t *event)
 {
     lv_obj_t *slider = lv_event_get_target_obj(event);
     const range_t *range = lv_event_get_user_data(event);
-    if (lv_event_get_code(event) == LV_EVENT_RELEASED) {
+    // PRESS_LOST: a second finger took the touch away (report a problem).
+    if (lv_event_get_code(event) == LV_EVENT_RELEASED || lv_event_get_code(event) == LV_EVENT_PRESS_LOST) {
         range->released();
         return;
     }
@@ -113,6 +114,7 @@ static void range_card(lv_obj_t *root, int y, const char *label, const range_t *
     lv_obj_set_style_pad_all(slider, 10, LV_PART_KNOB);
     lv_obj_add_event_cb(slider, on_range, LV_EVENT_VALUE_CHANGED, (void *)range);
     lv_obj_add_event_cb(slider, on_range, LV_EVENT_RELEASED, (void *)range);
+    lv_obj_add_event_cb(slider, on_range, LV_EVENT_PRESS_LOST, (void *)range);
     if (!enabled) {
         lv_obj_set_style_opa_layered(card, LV_OPA_40, 0);
         lv_obj_set_clickable(slider, false);

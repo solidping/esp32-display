@@ -78,19 +78,25 @@ static bool open_client(api_t *api, const char *url, bool follow)
     return api->client != NULL;
 }
 
-static bool perform(api_t *api, const char *url, const char *token, const char *body)
+typedef struct {
+    const char *type; // of the body
+    const char *data; // NULL: a GET
+    size_t length;
+    bool follow; // redirects
+} body_t;
+
+static bool perform(api_t *api, const char *url, const char *token, const body_t *body)
 {
-    // The token is for one server: a redirect must not take it to another.
-    if (api->client == NULL && !open_client(api, url, token == NULL)) {
+    if (api->client == NULL && !open_client(api, url, body->follow)) {
         return false;
     }
     api->length = 0;
     append(api, "", 0);
     esp_http_client_set_url(api->client, url);
-    esp_http_client_set_method(api->client, body != NULL ? HTTP_METHOD_POST : HTTP_METHOD_GET);
-    esp_http_client_set_post_field(api->client, body, body != NULL ? strlen(body) : 0);
-    if (body != NULL) {
-        esp_http_client_set_header(api->client, "Content-Type", "application/json");
+    esp_http_client_set_method(api->client, body->data != NULL ? HTTP_METHOD_POST : HTTP_METHOD_GET);
+    esp_http_client_set_post_field(api->client, body->data, body->length);
+    if (body->data != NULL) {
+        esp_http_client_set_header(api->client, "Content-Type", body->type);
     }
     if (token != NULL) {
         char header[256];
@@ -107,7 +113,7 @@ static bool perform(api_t *api, const char *url, const char *token, const char *
     return false;
 }
 
-bool api_request(api_t *api, const char *url, const char *token, const char *body)
+static bool request(api_t *api, const char *url, const char *token, const body_t *body)
 {
     bool reused = api->client != NULL;
     if (perform(api, url, token, body)) {
@@ -120,6 +126,20 @@ bool api_request(api_t *api, const char *url, const char *token, const char *bod
     }
     api_close(api);
     return false;
+}
+
+bool api_request(api_t *api, const char *url, const char *token, const char *body)
+{
+    // The token is for one server: a redirect must not take it to another.
+    body_t json = {"application/json", body, body != NULL ? strlen(body) : 0, token == NULL};
+    return request(api, url, token, &json);
+}
+
+bool api_post(api_t *api, const char *url, const char *token, const char *type, const void *body, size_t length)
+{
+    // Never followed: a redirect would turn it into a GET.
+    body_t other = {type, body, length, false};
+    return request(api, url, token, &other);
 }
 
 bool api_origin(api_t *api, char *out, size_t size)

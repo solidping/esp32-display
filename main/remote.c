@@ -101,6 +101,15 @@ static esp_err_t take_touch(httpd_req_t *request)
     return answer(request, "204 No Content", "");
 }
 
+static esp_err_t take_report(httpd_req_t *request)
+{
+    if (!is_allowed(request)) {
+        return ESP_OK;
+    }
+    screen_report();
+    return answer(request, "204 No Content", "");
+}
+
 static esp_err_t send_status(httpd_req_t *request)
 {
     if (!is_allowed(request)) {
@@ -128,6 +137,7 @@ void remote_init(void)
     static const httpd_uri_t handlers[] = {
         {.uri = "/screen.png", .method = HTTP_GET, .handler = send_png},
         {.uri = "/touch", .method = HTTP_POST, .handler = take_touch},
+        {.uri = "/report", .method = HTTP_POST, .handler = take_report},
         {.uri = "/status", .method = HTTP_GET, .handler = send_status},
         {.uri = "/log", .method = HTTP_GET, .handler = send_log},
     };

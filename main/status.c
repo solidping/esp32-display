@@ -14,6 +14,10 @@ char *status_json(void)
         [STEP_IDLE] = "", [STEP_RUNNING] = "looking", [STEP_DONE] = "latest version", [STEP_REFUSED] = "not installed",
         [STEP_NO_ANSWER] = "no answer",
     };
+    static const char *const REPORTS[] = {
+        [STEP_IDLE] = "", [STEP_RUNNING] = "sending", [STEP_DONE] = "sent", [STEP_REFUSED] = "refused",
+        [STEP_NO_ANSWER] = "waiting",
+    };
     cJSON *status = cJSON_CreateObject();
     cJSON_AddStringToObject(status, "name", plat_name());
     cJSON_AddStringToObject(status, "version", plat_version());
@@ -36,6 +40,7 @@ char *status_json(void)
     cJSON_AddStringToObject(status, "approvalCode", state.approval == STEP_RUNNING ? state.approval_code : "");
     cJSON_AddStringToObject(status, "organization", state.org_name);
     cJSON_AddStringToObject(status, "link", LINKS[state.link]);
+    cJSON_AddStringToObject(status, "report", REPORTS[state.report]);
     cJSON_AddNumberToObject(status, "heardMsAgo", plat_uptime_ms() - state.heard_ms);
     cJSON_AddNumberToObject(status, "openIncidents", state.board.incidents_total);
     cJSON_AddNumberToObject(status, "failingChecks", state.board.checks[CHECK_DOWN] + state.board.checks[CHECK_DEGRADED]);

@@ -16,6 +16,7 @@
 #include "freertos/task.h"
 #include "parse.h"
 #include "plat.h"
+#include "report.h"
 #include "settings.h"
 #include "state.h"
 #include "text.h"
@@ -39,6 +40,7 @@ static const char *TAG = "link";
 static api_t s_api;
 static settings_t s_settings; // those of the current connection
 static char s_org[80];        // slug, known once the server answered
+static char s_known_org[80];  // the same, for the other tasks: under the lock
 static BIG board_t s_board;   // the last one received
 static volatile unsigned s_epoch; // goes up on each sign-in or sign-out: older answers no longer count
 static unsigned s_epoch_used;
@@ -61,9 +63,15 @@ typedef struct {
 void link_reset(void)
 {
     s_epoch++;
+    s_known_org[0] = '\0';
     state.loaded = false;
     state.link = LINK_DOWN;
     memset(&state.board, 0, sizeof(state.board));
+}
+
+void link_org(char *out, size_t size)
+{
+    strlcpy(out, s_known_org, size);
 }
 
 static bool may_run(void)
@@ -136,6 +144,9 @@ static bool fetch_organization(void)
     }
     text_clean(clean, sizeof(clean), name);
     state_lock();
+    if (s_epoch == s_epoch_used) {
+        strlcpy(s_known_org, s_org, sizeof(s_known_org));
+    }
     if (s_epoch == s_epoch_used && strcmp(state.org_name, clean) != 0) {
         strlcpy(state.org_name, clean, sizeof(state.org_name));
         strlcpy(settings.org_name, clean, sizeof(settings.org_name));
@@ -446,6 +457,7 @@ static bool run_once(void)
     bool fetched = fetch_board(); // after the subscription: nothing is missed in between
     if (fetched) {
         fetch_server_version();
+        report_server_back();
     }
     if (fetched && open) {
         follow(&live);
