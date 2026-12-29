@@ -23,6 +23,10 @@ import time
 import tty
 import urllib.request
 
+# An interrupt of the display writes its warnings past the lock of the console: in the middle of an answer
+# (ESP_DRAM_LOG: a level and a tag, no time).
+INTERRUPT_LOG = re.compile(rb"[EW] [\w.]+: [^\r\n]*\r*\n")
+
 
 class Network:
     def __init__(self, address):
@@ -81,7 +85,7 @@ class Usb:
         lines = []
         while time.monotonic() < end:
             if select.select([self.port], [], [], 0.5)[0]:
-                data += os.read(self.port, 4096)
+                data = INTERRUPT_LOG.sub(b"", data + os.read(self.port, 4096))  # what it cut is whole again
             *complete, data = data.split(b"\n")
             for line in complete:
                 lines.append(line.decode(errors="replace").strip())
