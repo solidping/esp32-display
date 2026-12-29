@@ -1137,7 +1137,7 @@ int main(int argc, char **argv)
     int failed = 0;
     for (int language = 0; language <= LANGUAGES; language++) {
         int count = language < LANGUAGES ? SCREENS_COUNT : sizeof(CHECKS) / sizeof(CHECKS[0]);
-        static const char *const names[LANGUAGES] = {"", "/fr", "/de", "/es", "/it", "/pt", "/pl"};
+        static const char *const names[LANGUAGES] = {"", "/fr", "/de", "/es", "/it", "/pt", "/pl", "/nl"};
         char directory[200];
         snprintf(directory, sizeof(directory), "%s%s", argv[1], language < LANGUAGES ? names[language] : "");
         mkdir(directory, 0777);

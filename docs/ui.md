@@ -106,7 +106,7 @@ Two sizes: **20** (all) and **64** (`circle-check circle-dashed clock wifi-off c
 
 **Header** (all screens but the overview, alert and messages): 0,0,320,40. Back icon 14,10,20,20. Title `lg` `fg` 44,8,216,24. Optional right text `lg` `muted`, right edge at 312. Content starts at y 44 and is 196 high.
 
-**Languages.** English, French, German, Spanish, Italian, Portuguese (Brazil) and Polish: those of the dashboard that the fonts can write. This spec quotes the English texts.
+**Languages.** English, French, German, Spanish, Italian, Portuguese (Brazil), Polish and Dutch: those of the dashboard that the fonts can write. This spec quotes the English texts.
 - Every text of the interface is in `ui/strings.def`, one column for each language, with the words of the dashboard where they fit. What comes from the server (names, regions, reasons, messages, types) is shown as it is, and a report is always in English.
 - Plurals have up to three forms (one, few, many). Zero is singular in French and Portuguese.
 - A language is written in itself in the list (`Français`), whatever the current one.
