@@ -139,6 +139,8 @@ static int post(const report_t *report)
     char org[80] = "";
     state_lock();
     snprintf(url, sizeof(url), "%s/api/mgmt/report", report->server);
+    // Dropped, or the server changed, while the picture was encoded: the token is not for this address.
+    bool current = report->round == s_round && strcmp(report->server, settings.server) == 0;
     bool online = state.online;
     bool signed_in = state.signed_in && !state.access_lost;
     strlcpy(token, signed_in ? settings.token : "", sizeof(token));
@@ -147,7 +149,7 @@ static int post(const report_t *report)
     }
     state_unlock();
     // Without the organization, the server would file it under its first one.
-    if (!online || (signed_in && org[0] == '\0')) {
+    if (!current || !online || (signed_in && org[0] == '\0')) {
         return 0;
     }
 
