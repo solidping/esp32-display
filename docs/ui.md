@@ -1,5 +1,5 @@
 # SolidPing display: UI spec
-320x240 landscape, RGB565, LVGL 9.6, single touch. Coordinates are absolute `x, y, w, h` in px unless marked "rel" (relative to the parent). Text sits in a box: align it vertically to the **middle** of the box height. Every width below was measured with Inter, and the main screens were drawn once at 1:1.
+320x240 landscape, RGB565, LVGL 9.6, single touch (a second finger only reports a problem, 5.8). Coordinates are absolute `x, y, w, h` in px unless marked "rel" (relative to the parent). Text sits in a box: align it vertically to the **middle** of the box height. Every width below was measured with Inter, and the main screens were drawn once at 1:1.
 
 ## 1. Principles
 1. **Three distances.** 3 m: a number, its colour, its icon. 1.5 m: which check. 40 cm: everything else.
@@ -17,11 +17,12 @@ Overview ─ tap incidents panel ─> Open incidents ─ tap row ─> Incident #
          ─ tap gear ────────────> Settings ─> Sound | Brightness | Wi-Fi | SolidPing | Updates | About
 Alert (over anything) ─ Details ─> Incident #43     (back from there: Overview)
                       ─ View all > Open incidents   (back from there: Overview)
+Two fingers for 2 s (from almost anywhere) ─> Report a problem ─ reason ─> what became of it ─> back where it was
 Setup: Choose a network > Password > Connecting > Server > Approve access > Overview
 ```
 
 - Back: chevron at top left, hit area 0,0,56,44. It returns one level. No swipe gesture.
-- Idle: after **120 s** without a touch, every screen returns to the overview, except setup. A field being typed in Settings (Wi-Fi, server) waits 300 s, then is dropped. Remote touches count as touches.
+- Idle: after **120 s** without a touch, every screen returns to the overview, except setup. A report (5.8) is dropped after the same 120 s, also in setup. A field being typed in Settings (Wi-Fi, server) waits 300 s, then is dropped. Remote touches count as touches.
 - The all-clear hero is not tappable. Its two tiles are.
 
 ## 3. Tokens
@@ -307,6 +308,36 @@ No header. Icon 64 `muted` at 128,12. Title `lg` centred 16,84,288,24. Text `md`
 
 **Boot:** logo 96x96 at 112,20; `SolidPing` `xl` centred 8,120,304,34; `md` `muted` centred y 168: `Connecting to acme-office…`, then `Loading…`. After 30 s add a button 8,188,304,44 `Change network` or, when Wi-Fi is up, `Open settings`. Keep retrying for ever: after a power cut the router starts slower than the display. Never fall back to setup alone.
 
+### 5.8 Report a problem
+
+**Gesture:** two fingers held for 2 s, anywhere. The panel reports how many fingers are down: the hold counts from the second one.
+- The picture is the screen as it is **when the second finger comes**.
+- From then on LVGL sees no finger until all are lifted: what is under them is not clicked (a slider or a list that moved under the first finger may keep its position). Lifting can pass through one finger for a reading: that is not a touch.
+- A finger lifted before 2 s gives up. An alert on screen is closed, as by `Dismiss`, before the page opens.
+- Ignored on the password, access approval and update screens, and on the report page and its result. The console command `report` (6.8) does the same as the gesture.
+
+**Page**, over the current one. Back returns to it and drops the report.
+
+| Element | Box | Content |
+|---|---|---|
+| Header | 0,0,320,40 | back, `Report a problem` |
+| Picture | 8,48,160,120 | the picture at half size, 1 px `line` border |
+| Note | 8,176,160,54 `sm` `muted` wrap | `Sends this picture, the status and the log.` |
+| Reasons | 176,48 / 95 / 142 / 189, 136x44, `md`, `panel` | `Looks wrong`, `Wrong data`, `Not responding`, `Other` |
+
+A touch on a reason sends: there is no `Send` button and nothing to type. The reasons ignore touches for the first 600 ms. Then the message screen (5.7), one button `Close`, which returns to the page before the report:
+
+| Case | Icon | Title | Text |
+|---|---|---|---|
+| Sending | spinner | `Sending the report` | |
+| 201 | `circle-check` | `Report sent` | `Thank you.` |
+| No Wi-Fi, no server, HTTP 5xx | `cloud-off` | `Not sent yet` | `The display sends it when the server answers again.` |
+| 404 | `circle-x` | `Not available` | `This SolidPing server does not take reports.` |
+| 429 or 413 | `circle-x` | `Not sent` | `The server takes no more reports for now. Try again later.` |
+| Anything else | `circle-x` | `Not sent` | `The server refused the report.` |
+
+One report at a time. One that could not be sent stays in memory, and is sent again when the connection to the server comes back, or after a minute. A new one replaces it, signing out drops it, and a restart loses it.
+
 ## 6. Behaviour
 ### 6.1 Is the data live?
 `last_ok` = last time the server was heard (websocket frame or ping, or a successful request).
@@ -342,6 +373,7 @@ IDLE ── new incident(s) ─┬─ finger down, or a touch in the last 15 s,
 
 - FULL or BANNER already up, more arrive: add them, refresh the text in place, restart the timer. Order newest first.
 - Buttons ignore touches for the first 600 ms. Taps outside the buttons do nothing.
+- Over the report page and its result (5.8), a new incident shows a banner, never a full alert.
 - Dismiss or timeout: back to what was underneath. Nothing is lost, the overview stays solid red.
 - An incident of the alert gets acknowledged: remove it. Gets resolved: remove it too; if it was the last one, title `Resolved`, `circle-check`, background `panel`, button `Dismiss` only, closes after 10 s.
 - An alert never opens over a message screen about access or over a sign-out question: banner instead.
@@ -383,7 +415,7 @@ Blue, cyan and white mean nothing else. Half a second each: faster is a risk for
 - The websocket only says that something changed: refetch the counts and the list concerned, at most once per second.
 
 ### 6.8 Tests from a computer
-- `scripts/remote.py` shows the screen and touches it: over USB on any display, over the network on a test build only (`make build TEST=1`), where nothing asks for a code. Nobody else gets a remote view: no page, no setting.
+- `scripts/remote.py` shows the screen and touches it: over USB on any display, over the network on a test build only (`make build TEST=1`), where nothing asks for a code. Nobody else gets a remote view: no page, no setting. Its command `report` opens the report page as two fingers do (the emulator has one finger).
 - A remote touch and a finger at once: the finger wins.
 - A test build says so in Settings and About: `Version 1.0.0-test`.
 

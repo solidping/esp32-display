@@ -63,13 +63,19 @@ void alert_reset(void)
     s_state = CLOSED;
 }
 
+void alert_dismiss(void)
+{
+    s_state = CLOSED;
+}
+
 static void open_alert(void)
 {
     int64_t now = plat_uptime_ms();
     page_t page = ui_page();
     if (s_state == CLOSED || s_state == RESOLVED) {
         bool busy = lv_display_get_inactive_time(NULL) < TOUCHED_MS || page >= PAGE_ACCESS_LOST || page == PAGE_BOOT ||
-                    page == PAGE_SIGN_OUT;
+                    page == PAGE_SIGN_OUT ||
+                    page == PAGE_REPORT || page == PAGE_REPORT_SENT;
         s_state = busy ? BANNER : FULL;
         s_opened_ms = now;
     }

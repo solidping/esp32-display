@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
-"""The whole firmware in QEMU, against a real SolidPing server in test mode on localhost:4000.
+"""The whole firmware in QEMU, against a real SolidPing server in test mode on localhost:4000 (SOLIDPING_PORT: another
+port, the one the build was made for).
 
 Goes through the setup by touching the screen, then checks that what happens on the server shows on the display.
+The server must take reports (see run.sh). SOLIDPING_CONTAINER: the Docker container of the server, paused to see a
+report made while it is away.
+
 Leaves a picture of each step in build-qemu/screens/, and the log of the display when a step fails.
 """
 
@@ -25,7 +29,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 import remote  # noqa: E402
 
-SERVER = "http://localhost:4000/api/v1"
+SERVER = f"http://localhost:{os.environ.get('SOLIDPING_PORT', '4000')}/api/v1"
+CONTAINER = os.environ.get("SOLIDPING_CONTAINER")
 CONSOLE = ("127.0.0.1", 8073)
 REMOTE = "http://127.0.0.1:8072"
 SCREENS = os.path.join(ROOT, "build-qemu", "screens")
@@ -74,6 +79,10 @@ class Api:
         opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
         with opener.open(SERVER.removesuffix("/v1") + "/mgmt/version", timeout=10) as answer:
             return json.loads(answer.read())["version"]
+
+    def reports(self):
+        """The pictures of the reports of the organization."""
+        return [file for file in self.call("GET", "/orgs/test/files")["data"] if file["name"] == "screen.png"]
 
     def open_incidents(self):
         return self.call("GET", "/orgs/test/incidents?state=active&size=1")["pagination"]["total"]
@@ -225,6 +234,32 @@ def updates(console):
     server.shutdown()
 
 
+def report(console, name):
+    """Opens the report page from the console, as two fingers do, and touches "Looks wrong"."""
+    console.report()
+    time.sleep(1)  # the reasons ignore touches for 600 ms
+    picture(console, name)
+    console.tap(244, 70)
+
+
+def server_away(console, api):
+    """A report made while the server does not answer arrives once it is back."""
+    before = len(api.reports())
+    subprocess.run(["docker", "pause", CONTAINER], check=True, stdout=subprocess.DEVNULL)
+    try:
+        report(console, "07-report-away-page")
+        until("keeps a report it cannot send", lambda: console.status()["report"] == "waiting", 30)
+        picture(console, "07-report-waiting")
+        until("notices that the server is away", lambda: console.status()["link"] != "live", 60)
+    finally:
+        subprocess.run(["docker", "unpause", CONTAINER], check=True, stdout=subprocess.DEVNULL)
+    until("sends it once the server is back", lambda: console.status()["report"] == "sent", 100)
+    check("the server has it", len(api.reports()) > before)
+    picture(console, "07-report-arrived")
+    console.tap(160, 210)  # Close
+    time.sleep(0.5)
+
+
 def refused(path):
     try:
         urllib.request.build_opener(urllib.request.ProxyHandler({})).open(REMOTE + path, timeout=10)
@@ -273,6 +308,10 @@ def steps(console, api):
     until("joins the network", lambda: console.status()["online"])
     time.sleep(1)
     picture(console, "03-server")
+    report(console, "03-report-signed-out")
+    until("sends a report without being signed in", lambda: console.status()["report"] == "sent")
+    console.tap(160, 210)  # Close
+    time.sleep(0.5)
     console.tap(238, 210)
     code = until("shows a code", lambda: console.status()["approvalCode"])
     check("the code looks like one", re.fullmatch(r"[A-Z0-9]{4}-[A-Z0-9]{4}", code))
@@ -290,6 +329,23 @@ def steps(console, api):
     check("answers over the network", display.status()["organization"] != "")
     check("gives its log over USB", "display: version" in console.log())
     picture(display, "06-remote")
+
+    # A report of a problem.
+    before = {file["uid"] for file in api.reports()}
+    report(display, "06-report")
+    # The files, not the status of the display: it still says "sent" for the report before this one.
+    sent = until("sends a report", lambda: [file for file in api.reports() if file["uid"] not in before])
+    until("says so", lambda: display.status()["report"] == "sent")
+    picture(display, "06-report-sent")
+    check("it arrives with its picture", len(sent) == 1 and sent[0]["mimeType"] == "image/png" and sent[0]["size"] > 200000)
+    check("in the name of who approved the display", sent[0].get("createdBy"))
+    check("says so in the log without the token", "report: sent" in display.log() and "Bearer" not in display.log())
+    display.tap(160, 210)  # Close
+    time.sleep(0.5)
+    if CONTAINER:
+        server_away(console, api)
+    else:
+        print("skip a report while the server is away: no SOLIDPING_CONTAINER")
 
     # The lists.
     display.tap(160, 90)

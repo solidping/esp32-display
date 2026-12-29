@@ -18,6 +18,7 @@ real board, where the colours, the sound and the LED are still to be checked.
 - It plays the SolidPing signature when it is switched on, not after an update.
 - It updates itself, and shows it with a light that flashes in three colours.
 - Two brightness levels: normal, and while an incident is open.
+- Something looks wrong? Hold two fingers on the screen to report it, with a picture.
 
 ## Board
 
@@ -46,6 +47,27 @@ joins again, or until you rename it there.
 
 It only reads. Its access can be revoked from SolidPing, among the API tokens. Tested with SolidPing 0.78.
 
+## Report a problem
+
+![Report a problem](docs/screens/report.png)
+
+Hold two fingers on the screen for 2 seconds, then touch what is wrong. Nothing to type. It does not work on the
+screens that show a password or the code that approves the display.
+
+This sends to your SolidPing server, which opens an issue in the repository it is configured with:
+
+- the picture of the screen, as you see it on the report page. It can show names of checks, addresses in an error
+  message and the name of the Wi-Fi. On solidping.io the issue is private, but the link of the picture in it works
+  without signing in until the server deletes the picture (90 days by default);
+- the status of the display (version, memory, server, organization, address on the network...), without the approval
+  code nor the Wi-Fi name field;
+- the last 100 lines of its log, where the system can name the Wi-Fi network. Never a password nor a token.
+
+When the display is signed in, the report is in the name of the person who approved it. A self-hosted server takes
+reports only when its operator configured a repository (`SP_APP_GITHUB_ISSUES_TOKEN` and `SP_APP_GITHUB_REPO`), and
+they go there. A report that cannot be sent is kept and sent when the server answers again, unless the display
+restarts first.
+
 ## Updates
 
 Five minutes after its start, then every day, the display looks for a new release on
@@ -65,7 +87,7 @@ a file that the release key did not sign, for its model and its version.
 | `make screens` | Every screen as a PNG in `build-host/screens/`, drawn on the computer by the code of the display |
 | `make test` | Unit tests, then the firmware in QEMU against a real SolidPing server, driven by touches |
 
-`scripts/remote.py` takes pictures of a display and touches it, for tests. Over USB it works with any display: whoever
+`scripts/remote.py` takes pictures of a display, touches it and opens its report page, for tests. Over USB it works with any display: whoever
 holds the cable holds the display. Over the network it needs a test build, `make build TEST=1`, which anyone on the
 network can see and touch: never leave one in use.
 

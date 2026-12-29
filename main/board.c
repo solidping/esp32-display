@@ -166,7 +166,7 @@ void board_led(uint32_t rgb)
     rmt_transmit(s_led, s_led_encoder, data, sizeof(data), &(rmt_transmit_config_t){0});
 }
 
-bool board_touch(int *x, int *y)
+int board_touch(int *x, int *y)
 {
     return touch_read(x, y);
 }

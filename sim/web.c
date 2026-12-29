@@ -81,6 +81,12 @@ void plat_update(void)
 void plat_set_automatic_updates(bool on) { fake_store.update.automatic = on; }
 void plat_sign_out(void) { fake_store.signed_in = fake_store.loaded = false; }
 
+void plat_report(report_reason_t reason)
+{
+    fake_store.report = STEP_DONE;
+    fake_store.version++;
+}
+
 void plat_open_check(const char *uid)
 {
     if (uid != NULL) {

@@ -67,12 +67,15 @@ static void read_finger(lv_indev_t *indev, lv_indev_data_t *data)
     static lv_point_t last;
     int x;
     int y;
-    s_finger_down = board_touch(&x, &y);
+    int points = board_touch(&x, &y);
+    s_finger_down = points > 0;
     if (s_finger_down) {
         last = (lv_point_t){x, y};
     }
+    // Two fingers: a report. s_picture is whole here, the drawing happens in the same task.
+    bool pressed = ui_finger(indev, points, s_picture);
     data->point = last;
-    data->state = s_finger_down ? LV_INDEV_STATE_PRESSED : LV_INDEV_STATE_RELEASED;
+    data->state = pressed ? LV_INDEV_STATE_PRESSED : LV_INDEV_STATE_RELEASED;
 }
 
 static void read_remote(lv_indev_t *indev, lv_indev_data_t *data)
@@ -156,6 +159,13 @@ void screen_copy(uint16_t *pixels)
 {
     state_lock(); // the interface draws under it
     memcpy(pixels, s_picture, sizeof(s_picture));
+    state_unlock();
+}
+
+void screen_report(void)
+{
+    state_lock(); // the interface runs under it
+    ui_report(s_picture);
     state_unlock();
 }
 

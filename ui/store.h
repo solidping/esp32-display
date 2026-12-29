@@ -144,6 +144,10 @@ typedef struct {
 
     update_t update;
 
+    // The last report of a problem. STEP_NO_ANSWER: it waits for the server. STEP_REFUSED: see report_status.
+    step_t report;
+    int report_status; // of the answer of the server, 0 without one
+
     // Setup, one step at a time
     step_t scan;
     int networks_count;

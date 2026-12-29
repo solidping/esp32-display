@@ -10,7 +10,7 @@
 #define STALE_MS 60000
 #define IDLE_MS 120000
 #define IDLE_TYPING_MS 300000
-#define DEPTH_MAX 8
+#define DEPTH_MAX 10
 #define LED_RED 0xff0000
 #define LED_ORANGE 0xff5000
 #define LED_VIOLET 0x6000ff
@@ -39,6 +39,8 @@ static const page_info_t PAGE[PAGES] = {
     [PAGE_SIGN_OUT] = {page_sign_out, false},
     [PAGE_UPDATES] = {page_updates, true},
     [PAGE_ABOUT] = {page_about, true},
+    [PAGE_REPORT] = {page_report, false},
+    [PAGE_REPORT_SENT] = {page_report_sent, true},
     [PAGE_INSTALLING] = {page_installing, true},
     [PAGE_ACCESS_LOST] = {page_access_lost, false},
     [PAGE_NETWORKS] = {page_networks, true},
@@ -315,6 +317,11 @@ static void draw(void)
     lv_obj_scroll_to_y(s_scroll, LV_MIN(scroll, LV_MAX(most, 0)), LV_ANIM_OFF);
 }
 
+static bool is_report(page_t page)
+{
+    return page == PAGE_REPORT || page == PAGE_REPORT_SENT;
+}
+
 // Leaves the pages that no longer make sense.
 static void route(const store_t *store)
 {
@@ -330,7 +337,7 @@ static void route(const store_t *store)
             ui_open(PAGE_SETTINGS, NULL);
             ui_open(PAGE_UPDATES, NULL);
         }
-    } else if (store->access_lost && page < PAGE_ACCESS_LOST) {
+    } else if (store->access_lost && page < PAGE_ACCESS_LOST && !is_report(page)) { // it can be reported too
         ui_home(PAGE_ACCESS_LOST);
     } else if (page == PAGE_BOOT) {
         if (store->ssid[0] == '\0') {
@@ -347,6 +354,13 @@ static void route(const store_t *store)
 static void go_home_when_idle(const store_t *store)
 {
     page_t page = ui_page();
+    // A report is dropped also on a display that is not signed in: back to where it was made from.
+    if (is_report(page) && !(store->signed_in && store->loaded)) {
+        if (lv_display_get_inactive_time(NULL) >= IDLE_MS) {
+            ui_back();
+        }
+        return;
+    }
     if (!store->signed_in || page == PAGE_BOOT || page == PAGE_OVERVIEW || page == PAGE_INSTALLING ||
         page == PAGE_ACCESS_LOST) {
         return;

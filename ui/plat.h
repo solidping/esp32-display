@@ -34,6 +34,10 @@ void plat_sign_out(void);
 void plat_update(void); // looks for a new version and installs it: store.update
 void plat_set_automatic_updates(bool on);
 
+typedef enum { REPORT_LOOKS_WRONG, REPORT_WRONG_DATA, REPORT_NOT_RESPONDING, REPORT_OTHER, REPORT_REASONS } report_reason_t;
+// Sends the picture of ui_report_picture and the page of ui_report_page: store.report.
+void plat_report(report_reason_t reason);
+
 void plat_open_check(const char *uid); // keeps store.details up to date. NULL: no check is open.
 
 const char *plat_version(void);
