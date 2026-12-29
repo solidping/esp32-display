@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.7.0](https://github.com/solidping/esp32-display/compare/v0.6.0...v0.7.0) (2026-12-29)
+
+
+### Features
+
+* speak seven languages ([#24](https://github.com/solidping/esp32-display/issues/24)) ([f3cb402](https://github.com/solidping/esp32-display/commit/f3cb402a860d7fb5f8aa3aa3158d1c1c06d58486))
+* **ui:** name the check that stopped reporting ([#25](https://github.com/solidping/esp32-display/issues/25)) ([966312c](https://github.com/solidping/esp32-display/commit/966312c69815845102fbc6ac0dde26e9c594b7b1))
+
 ## [0.6.0](https://github.com/solidping/esp32-display/compare/v0.5.0...v0.6.0) (2026-12-29)
 
 
