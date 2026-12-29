@@ -12,6 +12,7 @@ typedef enum {
     LANG_ITALIAN,
     LANG_PORTUGUESE,
     LANG_POLISH,
+    LANG_DUTCH,
     LANGUAGES,
     // A new one goes at the end: the number is saved.
 } language_t;

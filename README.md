@@ -18,7 +18,7 @@ real board, where the colours, the sound and the LED are still to be checked.
 - It plays the SolidPing signature when it is switched on, not after an update.
 - It updates itself, and shows it with a light that flashes in three colours.
 - Two brightness levels: normal, and while an incident is open.
-- In English, French, German, Spanish, Italian, Portuguese (Brazil) or Polish ([pictures](docs/screens/languages.png)).
+- In English, French, German, Spanish, Italian, Portuguese (Brazil), Polish or Dutch ([pictures](docs/screens/languages.png)).
 - Something looks wrong? Hold two fingers on the screen to report it, with a picture.
 
 ## Board
