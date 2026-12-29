@@ -1,6 +1,7 @@
 #pragma once
 
 #include "icons.h"
+#include "lang.h"
 #include "lvgl.h"
 #include "store.h"
 
@@ -40,7 +41,7 @@ typedef struct {
     uint32_t fill;    // solid block
     uint32_t on_fill; // text on it
     const char *icon;
-    const char *word;
+    text_id_t word;
 } look_t;
 
 const look_t *incident_look(const incident_t *incident);

@@ -149,11 +149,7 @@ static void on_details(lv_event_t *event)
 
 static void title(char *out, size_t size)
 {
-    if (s_news.count == 1) {
-        snprintf(out, size, "%s", s_news.reopened ? "Incident reopened" : "New incident");
-    } else {
-        snprintf(out, size, "%d %s", s_news.count, s_news.reopened ? "incidents reopened" : "new incidents");
-    }
+    tr_count(out, size, s_news.reopened ? T_REOPENED_INCIDENTS : T_NEW_INCIDENTS, s_news.count);
 }
 
 static void one_incident(uint32_t color)
@@ -168,7 +164,7 @@ static void one_incident(uint32_t color)
     } else {
         paragraph(s_root, 16, 44, 288, 3, &font_lg, color, incident->name);
     }
-    snprintf(line, sizeof(line), "%s%s%s · #%d", look->word, incident->region[0] != '\0' ? " · " : "", incident->region,
+    snprintf(line, sizeof(line), "%s%s%s · #%d", tr(look->word), incident->region[0] != '\0' ? " · " : "", incident->region,
              incident->number);
     icon(s_root, 16, 120, color, look->icon);
     text(s_root, 44, 120, 260, 20, &font_md, color, line);
@@ -180,8 +176,8 @@ static void several_incidents(uint32_t color)
     for (int i = 0; i < s_news.count && i < 4; i++) {
         int y = 48 + i * 32;
         if (i == 3 && s_news.count > 4) {
-            char value[24];
-            snprintf(value, sizeof(value), "and %d more", s_news.count - 3);
+            char value[32];
+            snprintf(value, sizeof(value), tr(T_AND_N_MORE), s_news.count - 3);
             text(s_root, 44, y, 260, 20, &font_md, color, value);
             return;
         }
@@ -201,7 +197,7 @@ static void draw_full(void)
     char value[64];
     title(value, sizeof(value));
     icon(s_root, 16, 10, resolved ? C_OK : color, resolved ? ICON_CIRCLE_CHECK : ICON_BELL_RING);
-    text(s_root, 44, 8, 196, 24, &font_lg, color, resolved ? "Resolved" : value);
+    text(s_root, 44, 8, 196, 24, &font_lg, color, resolved ? tr(T_RESOLVED) : value);
     if (s_news.count == 1) {
         one_incident(color);
     } else {
@@ -209,7 +205,7 @@ static void draw_full(void)
     }
 
     lv_obj_t *dismiss = panel(s_root, 8, 188, resolved ? 304 : 148, 44, resolved ? C_INPUT : C_BG);
-    lv_obj_center(text(dismiss, 0, 0, 0, 20, &font_md, color, "Dismiss"));
+    lv_obj_center(text(dismiss, 0, 0, 0, 20, &font_md, color, tr(T_DISMISS)));
     on_click(dismiss, on_dismiss, NULL);
     if (resolved) {
         return;
@@ -221,7 +217,7 @@ static void draw_full(void)
     lv_obj_t *details = panel(s_root, 164, 188, 148, 44, color);
     lv_obj_set_style_bg_opa(details, LV_OPA_80, LV_STATE_PRESSED);
     lv_obj_center(text(details, 0, 0, 0, 20, &font_md, is_red() ? C_BG : C_FG,
-                       s_news.count == 1 ? "Details" : "View all"));
+                       tr(s_news.count == 1 ? T_DETAILS : T_VIEW_ALL)));
     on_click(details, on_details, NULL);
 }
 

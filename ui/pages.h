@@ -20,6 +20,7 @@ typedef enum {
     PAGE_SETTINGS,
     PAGE_SOUND,
     PAGE_BRIGHTNESS,
+    PAGE_LANGUAGE,
     PAGE_WIFI,
     PAGE_SOLIDPING,
     PAGE_SIGN_OUT,
@@ -29,7 +30,8 @@ typedef enum {
     PAGE_REPORT_SENT, // what became of it
     PAGE_INSTALLING, // an update: the display restarts at the end
     PAGE_ACCESS_LOST,
-    PAGE_NETWORKS, // the first page of the setup: all those after it belong to it
+    PAGE_NETWORKS, // from here on, the pages of the setup
+    PAGE_SETUP_LANGUAGE, // comes before the networks on a new display
     PAGE_NETWORK_NAME,
     PAGE_PASSWORD,
     PAGE_JOINING,
@@ -50,6 +52,7 @@ void page_check(lv_obj_t *root);
 void page_settings(lv_obj_t *root);
 void page_sound(lv_obj_t *root);
 void page_brightness(lv_obj_t *root);
+void page_language(lv_obj_t *root); // of the settings and of the setup
 void page_wifi(lv_obj_t *root);
 void page_solidping(lv_obj_t *root);
 void page_sign_out(lv_obj_t *root);

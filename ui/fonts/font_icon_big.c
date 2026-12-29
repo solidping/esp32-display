@@ -1,7 +1,7 @@
 /*******************************************************************************
  * Size: 64 px
  * Bpp: 4
- * Opts: --bpp 4 --size 64 --no-compress --format lvgl --lv-include lvgl.h --lv-font-name font_icon_big --font /tmp/tmp.2CtS1bb3D2/node_modules/lucide-static/font/lucide.ttf -r 0xe226,0xe4b0,0xe087,0xe1af,0xe08d,0xe4a3,0xe084,0xe10e,0xe145 -o ui/fonts/font_icon_big.c
+ * Opts: --bpp 4 --size 64 --no-compress --format lvgl --lv-include lvgl.h --lv-font-name font_icon_big --font /tmp/tmp.cj7exFb54p/node_modules/lucide-static/font/lucide.ttf -r 0xe226,0xe4b0,0xe087,0xe1af,0xe08d,0xe4a3,0xe084,0xe10e,0xe145 -o ui/fonts/font_icon_big.c
  ******************************************************************************/
 
 #ifdef LV_LVGL_H_INCLUDE_SIMPLE
