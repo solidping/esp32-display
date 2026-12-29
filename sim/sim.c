@@ -198,10 +198,53 @@ static void overview_failing(void)
     fake_store.board.checks[CHECK_UP] = 2900;
 }
 
+static void add_silent(const char *name, const char *type, const char *place, int minutes)
+{
+    board_t *board = &fake_store.board;
+    add_check(CHECK_NO_DATA, name, type, minutes);
+    snprintf(board->silent[board->silent_count - 1].place, sizeof(board->silent[0].place), "%s", place);
+}
+
 static void overview_no_data(void)
 {
+    add_silent("Nightly backup", "ssh", "Paris-1", 185);
+    fake_store.board.checks[CHECK_UP] = 20;
+}
+
+static void silent_check(void)
+{
+    overview_no_data();
+    fake_store.details = (check_details_t){
+        .state = DETAILS_READY,
+        .check = fake_store.board.silent[0],
+        .message = "the backup of last night is there",
+        .result = "Up",
+        .target = "backup.acme.com",
+        .regions = "@acme/office",
+        .agent = "Paris-1",
+        .agent_status = "offline",
+        .checked = NOW - 185 * MIN,
+        .duration_ms = 240,
+        .period_s = 5 * MIN,
+    };
+    changed();
+    tap(160, 100);
+}
+
+static void overview_no_data_many(void)
+{
+    add_silent("Nightly backup", "ssh", "Paris-1", 185);
+    add_silent("Printer of the workshop", "icmp", "Paris-1", 185);
+    add_silent("erp.acme.com", "http", "", 190);
     fake_store.board.checks[CHECK_NO_DATA] = 12;
     fake_store.board.checks[CHECK_UP] = 116;
+}
+
+static void silent_list(void)
+{
+    overview_no_data_many();
+    changed();
+    tap(160, 100);
 }
 
 static void overview_offline_clear(void)
@@ -633,6 +676,7 @@ static const struct {
     {"overview-extreme", overview_extreme},
     {"overview-failing", overview_failing},
     {"overview-no-data", overview_no_data},
+    {"overview-no-data-many", overview_no_data_many},
     {"overview-offline-clear", overview_offline_clear},
     {"overview-offline-incident", overview_offline_incident},
     {"incidents", incidents_list},
@@ -640,6 +684,8 @@ static const struct {
     {"incident-resolved-offline", incident_resolved_offline},
     {"checks", checks_list},
     {"check", look_at_first_check},
+    {"check-silent", silent_check},
+    {"checks-no-data", silent_list},
     {"alert", new_incident},
     {"alert-burst", alert_burst},
     {"alert-banner", alert_banner},
@@ -853,6 +899,28 @@ static void check_quick_taps(void)
     expect("a network, 50 ms after it was found again", PAGE_PASSWORD);
 }
 
+// The only check that does not report opens at once, several open their list.
+static void check_silent(void)
+{
+    start();
+    silent_check();
+    expect("the check that does not report", PAGE_CHECK);
+    if (strcmp(ui_uid(), "c2-1") != 0) {
+        fprintf(stderr, "the page of another check: %s\n", ui_uid());
+        exit(1);
+    }
+    tap(20, 20);
+    expect("back", PAGE_OVERVIEW);
+    add_silent("erp.acme.com", "http", "", 190);
+    changed();
+    tap(160, 100);
+    expect("the checks that do not report", PAGE_SILENT);
+    tap(160, 70);
+    expect("one of them", PAGE_CHECK);
+}
+
+// Two fingers
+
 static void expect_that(const char *what, bool condition)
 {
     if (!condition) {
@@ -1046,7 +1114,8 @@ static const struct {
     const char *name;
     void (*run)(void);
 } CHECKS[] = {
-    {"quick taps", check_quick_taps}, {"language", check_language}, {"two fingers: the hold", check_hold}, {"report", check_report},
+    {"quick taps", check_quick_taps}, {"language", check_language}, {"a check without data", check_silent},
+    {"two fingers: the hold", check_hold}, {"report", check_report},
     {"report, signed out", check_signed_out}, {"report, access lost", check_access_lost},
     {"report, password", check_password}, {"report, approval", check_approve},
     {"report, update", check_installing}, {"report, alerts", check_alert}, {"report, slider", check_slider},
@@ -1068,7 +1137,7 @@ int main(int argc, char **argv)
     int failed = 0;
     for (int language = 0; language <= LANGUAGES; language++) {
         int count = language < LANGUAGES ? SCREENS_COUNT : sizeof(CHECKS) / sizeof(CHECKS[0]);
-        static const char *const names[LANGUAGES] = {"", "/fr", "/de", "/es", "/it", "/pt", "/pl"};
+        static const char *const names[LANGUAGES] = {"", "/fr", "/de", "/es", "/it", "/pt", "/pl", "/nl"};
         char directory[200];
         snprintf(directory, sizeof(directory), "%s%s", argv[1], language < LANGUAGES ? names[language] : "");
         mkdir(directory, 0777);

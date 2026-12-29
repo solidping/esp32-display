@@ -5,7 +5,7 @@
 
 // A row without a text for each language does not compile.
 static const char *const TEXT[TEXTS][LANGUAGES] = {
-#define S(id, en, fr, de, es, it, pt, pl) [id] = {en, fr, de, es, it, pt, pl},
+#define S(id, en, fr, de, es, it, pt, pl, nl) [id] = {en, fr, de, es, it, pt, pl, nl},
 #include "strings.def"
 #undef S
 };
@@ -20,7 +20,7 @@ void lang_set(int language)
 const char *lang_name(language_t language)
 {
     static const char *const names[LANGUAGES] = {
-        "English", "Français", "Deutsch", "Español", "Italiano", "Português (Brasil)", "Polski",
+        "English", "Français", "Deutsch", "Español", "Italiano", "Português (Brasil)", "Polski", "Nederlands",
     };
     return names[language];
 }

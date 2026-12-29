@@ -33,9 +33,11 @@ void add_check(check_status_t status, const char *name, const char *type, int mi
 {
     board_t *board = &fake_store.board;
     bool failing = status <= CHECK_DEGRADED;
-    check_t *check = failing ? &board->failing[board->failing_count++] : &board->others[board->others_count++];
+    bool silent = status == CHECK_NO_DATA;
+    int *count = failing ? &board->failing_count : silent ? &board->silent_count : &board->others_count;
+    check_t *check = &(failing ? board->failing : silent ? board->silent : board->others)[(*count)++];
     *check = (check_t){.status = status, .since = plat_time() - minutes * MIN - 20};
-    snprintf(check->uid, UID_SIZE, "c%d-%d", failing, failing ? board->failing_count : board->others_count);
+    snprintf(check->uid, UID_SIZE, "c%d-%d", failing ? 1 : silent ? 2 : 0, *count);
     snprintf(check->name, NAME_SIZE, "%s", name);
     snprintf(check->type, sizeof(check->type), "%s", type);
     board->checks[status]++;

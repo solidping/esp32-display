@@ -72,20 +72,20 @@ static void test_languages(void)
     }
 
     lang_set(LANG_ENGLISH);
-    assert(strcmp(tr_count(out, sizeof(out), T_N_CHECKS, 0), "0 checks") == 0);
-    assert(strcmp(tr_count(out, sizeof(out), T_N_CHECKS, 1), "1 check") == 0);
+    assert(strcmp(tr_count(out, sizeof(out), T_N_CHECKS_UP, 0), "0 checks up") == 0);
+    assert(strcmp(tr_count(out, sizeof(out), T_N_CHECKS_UP, 1), "1 check up") == 0);
     assert(strcmp(tr_count(out, sizeof(out), T_NEW_INCIDENTS, 1), "New incident") == 0);
     lang_set(LANG_FRENCH);
-    assert(strcmp(tr_count(out, sizeof(out), T_N_CHECKS, 0), "0 sonde") == 0);
+    assert(strcmp(tr_count(out, sizeof(out), T_N_CHECKS_UP, 0), "0 sonde OK") == 0);
     assert(strcmp(text_duration(out, sizeof(out), 52 * 3600), "2 j 4 h") == 0);
     lang_set(LANG_POLISH);
     static const struct {
         int count;
         const char *text;
-    } polish[] = {{1, "1 kontrola"},   {3, "3 kontrole"},   {5, "5 kontroli"},    {12, "12 kontroli"},
-                  {21, "21 kontroli"}, {22, "22 kontrole"}, {112, "112 kontroli"}, {0, "0 kontroli"}};
+    } polish[] = {{1, "1 kontrola OK"},   {3, "3 kontrole OK"},   {5, "5 kontroli OK"},    {12, "12 kontroli OK"},
+                  {21, "21 kontroli OK"}, {22, "22 kontrole OK"}, {112, "112 kontroli OK"}, {0, "0 kontroli OK"}};
     for (size_t i = 0; i < sizeof(polish) / sizeof(polish[0]); i++) {
-        assert(strcmp(tr_count(out, sizeof(out), T_N_CHECKS, polish[i].count), polish[i].text) == 0);
+        assert(strcmp(tr_count(out, sizeof(out), T_N_CHECKS_UP, polish[i].count), polish[i].text) == 0);
     }
     lang_set(LANGUAGES); // saved by a newer firmware
     assert(strcmp(tr(T_NETWORK), "Network") == 0);
@@ -145,6 +145,25 @@ static void test_parse(void)
     assert(!parse_incidents("<html>", &board) && !parse_incidents("{\"data\":3}", &board));
     assert(board.incidents_count == 3); // untouched
     assert(!parse_check("[]", &details));
+
+    static const char silent[] =
+        "{\"data\":["
+        "{\"uid\":\"d\",\"name\":\"Backup\",\"type\":\"ssh\",\"status\":\"stale\",\"regions\":[\"@acme/office\"],"
+        "\"agent\":{\"uid\":\"g\",\"name\":\"Paris-1\",\"status\":\"offline\"},"
+        "\"lastResultAt\":\"2026-12-24T15:53:05Z\",\"statusChangedAt\":\"2026-12-24T16:10:00Z\"},"
+        "{\"uid\":\"e\",\"name\":\"New\",\"type\":\"http\",\"status\":\"stale\",\"regions\":[\"paris\"],"
+        "\"createdAt\":\"2026-12-24T15:53:05Z\",\"statusChangedAt\":\"2026-12-24T16:10:00Z\"},"
+        "{\"uid\":\"f\",\"name\":\"Two\",\"type\":\"http\",\"status\":\"stale\",\"regions\":[\"paris\",\"tokyo\"]}],"
+        "\"pagination\":{\"total\":60}}";
+    assert(parse_silent(silent, &board) && board.silent_count == 3 && board.checks[CHECK_NO_DATA] == 60);
+    assert(strcmp(board.silent[0].place, "Paris-1") == 0 && strcmp(board.silent[1].place, "paris") == 0);
+    assert(board.silent[2].place[0] == '\0');
+    assert(board.silent[0].since == 1798127585 && board.silent[1].since == 1798127585); // not when it was noticed
+    assert(parse_check("{\"uid\":\"d\",\"status\":\"stale\",\"period\":\"00:05:00\","
+                       "\"agent\":{\"name\":\"Paris-1\",\"status\":\"offline\"}}",
+                       &details));
+    assert(strcmp(details.agent, "Paris-1") == 0 && strcmp(details.agent_status, "offline") == 0);
+    assert(details.period_s == 300);
     assert(parse_total("{\"pagination\":{\"total\":12}}") == 12 && parse_total("{}") == -1);
     assert(parse_text("{\"a\":{\"b\":\"c\"}}", "a.b", text, sizeof(text)) && strcmp(text, "c") == 0);
     assert(!parse_text("{\"a\":{\"b\":\"longer than two\"}}", "a.b", text, 2));

@@ -99,7 +99,7 @@ static void calm(void)
 {
     fake_store.board = (board_t){0};
     add_others();
-    fake_store.board.others_count--; // all but the last one, which sent no data: the page would not be green
+    fake_store.board.silent_count = 0; // the page would not be green
     fake_store.board.checks[CHECK_NO_DATA] = 0;
     fake_store.board.checks[CHECK_UP] = 124;
 }

@@ -197,14 +197,14 @@ static bool fetch_total(const char *status, int *total)
 static bool fetch_checks(void)
 {
     if (!get_org("/checks?status=down,degraded&sort=attention&limit=50") || !parse_failing(s_api.body, &s_board) ||
-        !get_org("/checks?status=validating,warning,stale&limit=50") || !parse_others(s_api.body, &s_board)) {
+        !get_org("/checks?status=stale&limit=50") || !parse_silent(s_api.body, &s_board) ||
+        !get_org("/checks?status=validating,warning&limit=50") || !parse_others(s_api.body, &s_board)) {
         return false;
     }
     // Only a long list needs the exact numbers of each status.
     return (parse_total(s_api.body) <= s_board.others_count ||
             (fetch_total("validating", &s_board.checks[CHECK_VALIDATING]) &&
-             fetch_total("warning", &s_board.checks[CHECK_WARNING]) &&
-             fetch_total("stale", &s_board.checks[CHECK_NO_DATA]))) &&
+             fetch_total("warning", &s_board.checks[CHECK_WARNING]))) &&
            fetch_total("up", &s_board.checks[CHECK_UP]);
 }
 

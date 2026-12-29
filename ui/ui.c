@@ -29,6 +29,7 @@ static const page_info_t PAGE[PAGES] = {
     [PAGE_OVERVIEW] = {page_overview, true},
     [PAGE_INCIDENTS] = {page_incidents, true},
     [PAGE_CHECKS] = {page_checks, true},
+    [PAGE_SILENT] = {page_silent, true},
     [PAGE_INCIDENT] = {page_incident, true},
     [PAGE_CHECK] = {page_check, true},
     [PAGE_SETTINGS] = {page_settings, true},
@@ -79,7 +80,7 @@ static lv_obj_t *s_scroll;
 static struct {
     lv_obj_t *obj;
     char uid[UID_SIZE];
-} s_rows[LISTED_MAX * 2];
+} s_rows[LISTED_MAX * 3];
 static int s_rows_count;
 
 static int64_t s_save_at_ms;

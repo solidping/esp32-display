@@ -12,6 +12,7 @@
 bool parse_incidents(const char *json, board_t *board);
 bool parse_failing(const char *json, board_t *board);
 bool parse_others(const char *json, board_t *board);
+bool parse_silent(const char *json, board_t *board);
 bool parse_check(const char *json, check_details_t *details);
 
 // How many items match a request, whatever the length of the page. -1 when unknown.
