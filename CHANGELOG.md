@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0](https://github.com/solidping/esp32-display/compare/v0.5.0...v0.6.0) (2026-12-29)
+
+
+### Features
+
+* report a problem from the display ([#22](https://github.com/solidping/esp32-display/issues/22)) ([e9e532d](https://github.com/solidping/esp32-display/commit/e9e532df95c01a0b78b50d03754210da2fe95ba3))
+
 ## [0.5.0](https://github.com/solidping/esp32-display/compare/v0.4.0...v0.5.0) (2026-12-27)
 
 
