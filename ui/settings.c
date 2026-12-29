@@ -25,21 +25,23 @@ void page_settings(lv_obj_t *root)
 {
     const store_t *store = plat_store();
     char value[300];
-    header(root, "Settings");
+    header(root, tr(T_SETTINGS));
     lv_obj_t *area = scroll_area(root);
     int y = 0;
-    snprintf(value, sizeof(value), "On, %d%%", ui_prefs.volume);
-    setting(area, &y, ui_prefs.sound ? ICON_VOLUME_2 : ICON_VOLUME_X, "Sound", ui_prefs.sound ? value : "Off", PAGE_SOUND);
-    snprintf(value, sizeof(value), "%d%%, %d%% in an incident", ui_prefs.brightness, ui_prefs.brightness_incident);
-    setting(area, &y, ICON_SUN, "Brightness", value, PAGE_BRIGHTNESS);
-    setting(area, &y, ICON_WIFI, "Wi-Fi", store->ssid, PAGE_WIFI);
+    snprintf(value, sizeof(value), tr(T_ON_PERCENT), ui_prefs.volume);
+    setting(area, &y, ui_prefs.sound ? ICON_VOLUME_2 : ICON_VOLUME_X, tr(T_SOUND),
+            ui_prefs.sound ? value : tr(T_OFF), PAGE_SOUND);
+    snprintf(value, sizeof(value), tr(T_BRIGHTNESS_VALUES), ui_prefs.brightness, ui_prefs.brightness_incident);
+    setting(area, &y, ICON_SUN, tr(T_BRIGHTNESS), value, PAGE_BRIGHTNESS);
+    setting(area, &y, ICON_LANGUAGES, tr(T_LANGUAGE), lang_name(ui_prefs.language), PAGE_LANGUAGE);
+    setting(area, &y, ICON_WIFI, tr(T_WIFI), store->ssid, PAGE_WIFI);
     snprintf(value, sizeof(value), "%s · %s", without_scheme(store->server), store->org_name);
     setting(area, &y, ICON_SERVER, "SolidPing", value, PAGE_SOLIDPING);
     const update_t *update = &store->update;
-    setting(area, &y, ICON_REFRESH_CW, "Updates",
-            !update->possible ? "Not in this build" : update->automatic ? "Automatic" : "When you ask", PAGE_UPDATES);
-    snprintf(value, sizeof(value), "Version %s", plat_version());
-    setting(area, &y, ICON_INFO, "About", value, PAGE_ABOUT);
+    setting(area, &y, ICON_REFRESH_CW, tr(T_UPDATES),
+            tr(!update->possible ? T_NOT_IN_BUILD : update->automatic ? T_AUTOMATIC : T_WHEN_YOU_ASK), PAGE_UPDATES);
+    snprintf(value, sizeof(value), tr(T_VERSION_N), plat_version());
+    setting(area, &y, ICON_INFO, tr(T_ABOUT), value, PAGE_ABOUT);
     box(area, 0, y, 1, 4);
 }
 
@@ -139,10 +141,10 @@ static void on_sound(lv_event_t *event)
 void page_sound(lv_obj_t *root)
 {
     static const range_t range = {&ui_prefs.volume, 10, NULL, play_sample};
-    header(root, "Sound");
-    switch_card(root, "Sound", ui_prefs.sound, on_sound);
-    range_card(root, 104, "Level", &range, ui_prefs.sound);
-    text(root, 16, 200, 288, 18, &font_sm, C_MUTED, "Played once when you let go of the slider.");
+    header(root, tr(T_SOUND));
+    switch_card(root, tr(T_SOUND), ui_prefs.sound, on_sound);
+    range_card(root, 104, tr(T_LEVEL), &range, ui_prefs.sound);
+    text(root, 16, 200, 288, 18, &font_sm, C_MUTED, tr(T_PLAYED_ONCE));
 }
 
 static void end_try(void)
@@ -154,9 +156,38 @@ void page_brightness(lv_obj_t *root)
 {
     static const range_t normal = {&ui_prefs.brightness, 5, ui_try_brightness, end_try};
     static const range_t incident = {&ui_prefs.brightness_incident, 5, ui_try_brightness, end_try};
-    header(root, "Brightness");
-    range_card(root, 48, "Normal", &normal, true);
-    range_card(root, 144, "While an incident is open", &incident, true);
+    header(root, tr(T_BRIGHTNESS));
+    range_card(root, 48, tr(T_NORMAL), &normal, true);
+    range_card(root, 144, tr(T_DURING_INCIDENT), &incident, true);
+}
+
+static void on_language(lv_event_t *event)
+{
+    ui_prefs.language = (uint8_t)(intptr_t)lv_event_get_user_data(event);
+    lang_set(ui_prefs.language);
+    ui_prefs_changed();
+    if (ui_page() == PAGE_SETUP_LANGUAGE) {
+        ui_open(PAGE_NETWORKS, NULL);
+    } else {
+        ui_back();
+    }
+}
+
+void page_language(lv_obj_t *root)
+{
+    header(root, tr(T_LANGUAGE));
+    lv_obj_t *area = scroll_area(root);
+    int y = 0;
+    for (int i = 0; i < LANGUAGES; i++, y += 48) {
+        lv_obj_t *obj = panel(area, 8, y, 304, 44, C_PANEL);
+        lv_obj_set_style_bg_color(obj, lv_color_hex(C_INPUT), LV_STATE_PRESSED);
+        text(obj, 12, 12, 248, 20, &font_md, C_FG, lang_name(i));
+        if (i == ui_prefs.language && ui_page() == PAGE_LANGUAGE) {
+            icon(obj, 272, 12, C_PRIMARY, ICON_CHECK);
+        }
+        on_click(obj, on_language, (void *)(intptr_t)i);
+    }
+    box(area, 0, y, 1, 4);
 }
 
 static void info(lv_obj_t *root, int *y, const char *label, const char *value)
@@ -169,28 +200,29 @@ static void info(lv_obj_t *root, int *y, const char *label, const char *value)
 void page_wifi(lv_obj_t *root)
 {
     const store_t *store = plat_store();
-    header(root, "Wi-Fi");
+    header(root, tr(T_WIFI));
     int y = 48;
-    info(root, &y, "Network", store->ssid);
+    info(root, &y, tr(T_NETWORK), store->ssid);
     if (store->online) {
-        info(root, &y, "Signal", store->rssi >= -60 ? "Strong" : store->rssi >= -70 ? "Good" : "Weak");
-        info(root, &y, "Address", store->address);
+        info(root, &y, tr(T_SIGNAL),
+             tr(store->rssi >= -60 ? T_STRONG : store->rssi >= -70 ? T_GOOD : T_WEAK));
+        info(root, &y, tr(T_ADDRESS), store->address);
     } else {
-        info(root, &y, "Signal", "Not connected");
+        info(root, &y, tr(T_SIGNAL), tr(T_NOT_CONNECTED));
     }
-    button(root, 8, 188, 304, 44, BUTTON_MAIN, "Change network", on_open, (void *)PAGE_NETWORKS);
+    button(root, 8, 188, 304, 44, BUTTON_MAIN, tr(T_CHANGE_NETWORK), on_open, (void *)PAGE_NETWORKS);
 }
 
 void page_solidping(lv_obj_t *root)
 {
     const store_t *store = plat_store();
-    static const char *const links[] = {"Not live", "Live", "Every 30 s"};
+    static const text_id_t links[] = {T_NOT_LIVE, T_LIVE, T_EVERY_30_S};
     header(root, "SolidPing");
     int y = 48;
-    info(root, &y, "Server", without_scheme(store->server));
-    info(root, &y, "Organization", store->org_name);
-    info(root, &y, "Connection", links[ui_stale() ? LINK_DOWN : store->link]);
-    lv_obj_t *out = button(root, 8, 188, 304, 44, BUTTON_PLAIN, "Sign out", on_open, (void *)PAGE_SIGN_OUT);
+    info(root, &y, tr(T_SERVER), without_scheme(store->server));
+    info(root, &y, tr(T_ORGANIZATION), store->org_name);
+    info(root, &y, tr(T_CONNECTION), tr(links[ui_stale() ? LINK_DOWN : store->link]));
+    lv_obj_t *out = button(root, 8, 188, 304, 44, BUTTON_PLAIN, tr(T_SIGN_OUT), on_open, (void *)PAGE_SIGN_OUT);
     lv_obj_set_style_text_color(lv_obj_get_child(out, 0), lv_color_hex(C_DOWN), 0);
 }
 
@@ -204,11 +236,10 @@ static void on_sign_out(lv_event_t *event)
 void page_sign_out(lv_obj_t *root)
 {
     char value[100];
-    snprintf(value, sizeof(value), "Sign out of %s?", plat_store()->org_name);
-    message(root, ICON_LOG_OUT, value,
-            "This display shows nothing until someone approves it again. Your checks keep running.");
-    button(root, 8, 188, 148, 44, BUTTON_PLAIN, "Cancel", on_back, NULL);
-    button(root, 164, 188, 148, 44, BUTTON_DANGER, "Sign out", on_sign_out, NULL);
+    snprintf(value, sizeof(value), tr(T_SIGN_OUT_OF), plat_store()->org_name);
+    message(root, ICON_LOG_OUT, value, tr(T_SIGN_OUT_TEXT));
+    button(root, 8, 188, 148, 44, BUTTON_PLAIN, tr(T_CANCEL), on_back, NULL);
+    button(root, 164, 188, 148, 44, BUTTON_DANGER, tr(T_SIGN_OUT), on_sign_out, NULL);
 }
 
 static void on_automatic_updates(lv_event_t *event)
@@ -227,34 +258,34 @@ void page_updates(lv_obj_t *root)
 {
     const update_t *update = &plat_store()->update;
     char value[100];
-    header(root, "Updates");
+    header(root, tr(T_UPDATES));
     if (!update->possible) {
-        paragraph(root, 16, 56, 288, 3, &font_md, C_MUTED, "This build does not update itself. Install a new version over USB.");
+        paragraph(root, 16, 56, 288, 3, &font_md, C_MUTED, tr(T_NO_UPDATES_TEXT));
         return;
     }
-    switch_card(root, "Automatic", update->automatic, on_automatic_updates);
+    switch_card(root, tr(T_AUTOMATIC), update->automatic, on_automatic_updates);
     int y = 108;
-    info(root, &y, "Version", plat_version());
+    info(root, &y, tr(T_VERSION), plat_version());
     switch (update->step) {
     case STEP_IDLE:
-        snprintf(value, sizeof(value), "%s", update->automatic ? "Installed when nobody uses the display." : "");
+        snprintf(value, sizeof(value), "%s", update->automatic ? tr(T_WHEN_UNUSED) : "");
         break;
     case STEP_RUNNING:
-        snprintf(value, sizeof(value), "Looking for a new version…");
+        snprintf(value, sizeof(value), "%s", tr(T_LOOKING_FOR_VERSION));
         break;
     case STEP_DONE:
-        snprintf(value, sizeof(value), "This is the latest version.");
+        snprintf(value, sizeof(value), "%s", tr(T_LATEST_VERSION));
         break;
     case STEP_REFUSED:
-        snprintf(value, sizeof(value), "Version %s could not be installed.", update->version);
+        snprintf(value, sizeof(value), tr(T_VERSION_REFUSED), update->version);
         break;
     case STEP_NO_ANSWER:
-        snprintf(value, sizeof(value), "No answer from the update site.");
+        snprintf(value, sizeof(value), "%s", tr(T_NO_UPDATE_SITE));
         break;
     }
     paragraph(root, 16, y + 4, 288, 2, &font_sm, C_MUTED, value);
     if (update->step != STEP_RUNNING) {
-        button(root, 8, 188, 304, 44, BUTTON_MAIN, "Update now", on_update, NULL);
+        button(root, 8, 188, 304, 44, BUTTON_MAIN, tr(T_UPDATE_NOW), on_update, NULL);
     }
 }
 
@@ -266,35 +297,34 @@ void page_installing(lv_obj_t *root)
     set_fill(box(root, 0, 0, 320, 8), color);
     set_fill(box(root, 0, 232, 320, 8), color);
     icon_big(root, 128, 24, color, ICON_REFRESH_CW);
-    snprintf(value, sizeof(value), "Updating to version %s", update->version);
+    snprintf(value, sizeof(value), tr(T_UPDATING_TO), update->version);
     align_center(text(root, 16, 100, 288, 24, &font_lg, C_FG, value));
     panel(root, 32, 140, 256, 12, C_INPUT);
     panel(root, 32, 140, LV_MAX(12, 256 * update->percent / 100), 12, color);
     snprintf(value, sizeof(value), "%d%%", update->percent);
     align_center(text(root, 16, 160, 288, 20, &font_md, C_FG, value));
-    align_center(paragraph(root, 16, 186, 288, 2, &font_sm, C_MUTED,
-                           "Keep it plugged in. It restarts by itself."));
+    align_center(paragraph(root, 16, 186, 288, 2, &font_sm, C_MUTED, tr(T_KEEP_PLUGGED)));
 }
 
 void page_about(lv_obj_t *root)
 {
     const store_t *store = plat_store();
     char value[32];
-    header(root, "About");
+    header(root, tr(T_ABOUT));
     lv_obj_t *area = scroll_area(root);
     lv_obj_t *image = lv_image_create(area);
     lv_image_set_src(image, &logo);
     lv_image_set_pivot(image, 0, 0);
     lv_image_set_scale(image, LV_SCALE_NONE / 2);
     lv_obj_set_pos(image, 16, 8);
-    text(area, 76, 10, 0, 24, &font_lg, C_FG, "SolidPing display");
+    text(area, 76, 10, 0, 24, &font_lg, C_FG, tr(T_SOLIDPING_DISPLAY));
     text(area, 76, 36, 236, 16, &font_sm, C_MUTED, plat_name());
     int y = 64;
-    info(area, &y, "Version", plat_version());
-    info(area, &y, "Address", store->online ? store->address : "Not connected");
-    info(area, &y, "Uptime", text_duration(value, sizeof(value), plat_uptime_ms() / 1000));
-    snprintf(value, sizeof(value), "%d.%d MB", plat_free_memory() >> 20, (plat_free_memory() >> 10) % 1024 * 10 / 1024);
-    info(area, &y, "Free memory", value);
-    info(area, &y, "Server version", store->server_version);
+    info(area, &y, tr(T_VERSION), plat_version());
+    info(area, &y, tr(T_ADDRESS), store->online ? store->address : tr(T_NOT_CONNECTED));
+    info(area, &y, tr(T_UPTIME), text_duration(value, sizeof(value), plat_uptime_ms() / 1000));
+    snprintf(value, sizeof(value), tr(T_MEGABYTES), plat_free_memory() >> 20, (plat_free_memory() >> 10) % 1024 * 10 / 1024);
+    info(area, &y, tr(T_FREE_MEMORY), value);
+    info(area, &y, tr(T_SERVER_VERSION), store->server_version);
     box(area, 0, y, 1, 8);
 }

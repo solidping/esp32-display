@@ -34,3 +34,5 @@
 #define ICON_ARROW_BIG_UP "\xee\x87\xa4"
 #define ICON_DELETE "\xee\x82\xae"
 #define ICON_LOG_OUT "\xee\x84\x8e"
+#define ICON_LANGUAGES "\xee\x83\xbe"
+#define ICON_CHECK "\xee\x81\xac"

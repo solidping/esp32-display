@@ -275,8 +275,10 @@ def main():
         steps(console, Api())
     except SystemExit:
         picture(console, "failed")
+        log = json.dumps(console.status()) + "\n" + console.log()
+        print(log)
         with open(os.path.join(SCREENS, "failed.txt"), "w") as file:
-            file.write(json.dumps(console.status()) + "\n" + console.log())
+            file.write(log)
         raise
 
 
@@ -292,6 +294,10 @@ def steps(console, api):
     check("plays the signature when it is switched on", console.log().count("start sound at 50%") == 1)
 
     # Setup, touched through the USB console.
+    language = picture(console, "00-language")
+    console.tap(100, 114)  # French
+    until("asks for the network once the language is chosen", lambda: console.shot() != language)
+    time.sleep(3)  # it looks for the networks
     networks = picture(console, "01-networks")
     console.tap(100, 66)
     time.sleep(0.5)
@@ -356,7 +362,7 @@ def steps(console, api):
     display.tap(20, 20)
     time.sleep(0.5)
     display.tap(300, 20)
-    picture(display, "09-settings")
+    settings = picture(display, "09-settings")
     display.tap(20, 20)
     time.sleep(0.5)
     display.tap(160, 200)
@@ -369,9 +375,11 @@ def steps(console, api):
     display.tap(20, 20)
     time.sleep(16)  # just touched, the display shows a banner instead of the whole alert
 
-    # A new incident, seen without asking.
+    # A new incident, seen without asking. The checks of the server open and resolve incidents of their own: count again.
+    until("agrees with the server", lambda: display.status()["openIncidents"] == api.open_incidents(), 30)
+    incidents = api.open_incidents()
     incident = api.call("POST", "/orgs/test/incidents", {"title": "Payments refused", "severity": "critical"})
-    until("shows a new incident", lambda: display.status()["openIncidents"] == incidents + 1, 5)
+    until("shows a new incident", lambda: display.status()["openIncidents"] > incidents, 5)
     until("plays the sound", lambda: "red sound at 50%" in display.log(), 5)
     until("raises the brightness", lambda: "brightness 100%" in display.log(), 5)
     time.sleep(1)
@@ -379,7 +387,7 @@ def steps(console, api):
     display.tap(80, 210)
     check("dismisses the alert", picture(display, "13-dismissed") != alert)
     api.call("POST", f"/orgs/test/incidents/{incident['uid']}/resolve", {})
-    until("forgets a resolved incident", lambda: display.status()["openIncidents"] == incidents, 5)
+    until("forgets a resolved incident", lambda: display.status()["openIncidents"] == api.open_incidents(), 5)
 
     updates(console)
 
@@ -389,6 +397,9 @@ def steps(console, api):
     until("is live again after a restart", lambda: console.status()["link"] == "live")
     server_version = api.version()
     check("knows the version of the server after a restart", console.status()["serverVersion"] == server_version)
+    console.tap(300, 20)
+    until("still speaks the language that was chosen", lambda: console.shot() == settings)
+    console.tap(20, 20)
     tokens = api.call("GET", "/auth/tokens")["data"]
     token = max((t for t in tokens if t.get("name") == "SolidPing display"), key=lambda token: token["createdAt"])
     api.call("DELETE", f"/auth/tokens/{token['uid']}")

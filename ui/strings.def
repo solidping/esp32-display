@@ -1,0 +1,386 @@
+// Every text of the interface: its id, then one column for each language, in the order of language_t (lang.h).
+// "one|few|many": a plural, read by tr_count. Two forms are enough where few and many are the same.
+// `make test-unit` checks the formats and the characters, `make screens` that each text fits.
+// The words of the dashboard come first: web/dash0/src/locales in ../solidping.
+//  English, French, German, Spanish, Italian, Portuguese (Brazil), Polish
+
+// Statuses
+S(T_DOWN, "Down", "En panne", "Ausgefallen", "Caído", "Non attivo", "Fora do ar", "Niedostępny")
+S(T_DEGRADED, "Degraded", "Dégradé", "Beeinträchtigt", "Degradado", "Degradato", "Degradado", "Ograniczony")
+S(T_SLO_BURN, "SLO burn", "Conso SLO", "SLO-Burn", "Consumo SLO", "Consumo SLO", "Queima SLO", "Spalanie SLO")
+S(T_CRITICAL, "Critical", "Critique", "Kritisch", "Crítico", "Critico", "Crítico", "Krytyczny")
+S(T_MAJOR, "Major", "Majeur", "Schwerwiegend", "Mayor", "Grave", "Maior", "Poważny")
+S(T_MINOR, "Minor", "Mineur", "Gering", "Menor", "Minore", "Menor", "Drobny")
+S(T_VALIDATING, "Validating", "En validation", "Wird geprüft", "Validando", "In verifica", "Validando", "Weryfikowanie")
+S(T_WARNING, "Warning", "Avertissement", "Warnung", "Advertencia", "Avviso", "Aviso", "Ostrzeżenie")
+S(T_NO_DATA, "No data", "Muette", "Keine Daten", "Sin datos", "Senza dati", "Sem dados", "Brak danych")
+S(T_UP, "Up", "Opérationnel", "Aktiv", "Activo", "Attivo", "Operacional", "Dostępny")
+S(T_RESOLVED, "Resolved", "Résolu", "Gelöst", "Resuelto", "Risolto", "Resolvido", "Rozwiązany")
+S(T_TIMEOUT, "Timeout", "Délai dépassé", "Zeitüberschreitung", "Tiempo agotado", "Timeout", "Timeout",
+  "Przekroczono czas")
+S(T_ERROR, "Error", "Erreur", "Fehler", "Error", "Errore", "Erro", "Błąd")
+
+// Durations and numbers
+S(T_DAYS, "%d d", "%d j", "%d T", "%d d", "%d g", "%d d", "%d d")
+S(T_DAYS_HOURS, "%d d %d h", "%d j %d h", "%d T %d h", "%d d %d h", "%d g %d h", "%d d %d h", "%d d %d h")
+S(T_SECONDS, "%d.%d s", "%d,%d s", "%d,%d s", "%d,%d s", "%d,%d s", "%d,%d s", "%d,%d s")
+S(T_MEGABYTES, "%d.%d MB", "%d,%d Mo", "%d,%d MB", "%d,%d MB", "%d,%d MB", "%d,%d MB", "%d,%d MB")
+S(T_AGO, "%s ago", "il y a %s", "vor %s", "hace %s", "%s fa", "há %s", "%s temu")
+S(T_FOR, "for %s", "depuis %s", "seit %s", "hace %s", "da %s", "há %s", "od %s")
+S(T_AFTER, "after %s", "après %s", "nach %s", "tras %s", "dopo %s", "após %s", "po %s")
+
+// Overview
+S(T_LIVE, "Live", "En direct", "Live", "En vivo", "Live", "Ao vivo", "Na żywo")
+S(T_EVERY_30_S, "Every 30 s", "Toutes les 30 s", "Alle 30 s", "Cada 30 s", "Ogni 30 s", "A cada 30 s", "Co 30 s")
+S(T_RECONNECTING, "Reconnecting", "Reconnexion", "Neuverbindung", "Reconectando", "Riconnessione", "Reconectando",
+  "Łączenie")
+S(T_NOT_LIVE, "Not live", "Pas en direct", "Nicht live", "Sin conexión", "Non live", "Sem conexão", "Nie na żywo")
+S(T_NO_SERVER, "No server", "Pas de serveur", "Kein Server", "Sin servidor", "Nessun server", "Sem servidor",
+  "Brak serwera")
+S(T_NO_WIFI, "No Wi-Fi", "Pas de Wi-Fi", "Kein WLAN", "Sin wifi", "Niente Wi-Fi", "Sem Wi-Fi", "Brak Wi-Fi")
+S(T_CAUSE_OLD, "%s · %s old", "%s · il y a %s", "%s · vor %s", "%s · hace %s", "%s · %s fa", "%s · há %s",
+  "%s · %s temu")
+S(T_DATA_OLD, "Not live · data is %s old", "Pas en direct · données d’il y a %s", "Nicht live · Stand vor %s",
+  "Sin conexión · datos de hace %s", "Non live · dati di %s fa", "Sem conexão · dados de há %s",
+  "Nie na żywo · dane sprzed %s")
+S(T_LAST_UPDATE, "Last update %s ago.", "Dernière mise à jour il y a %s.", "Letzte Aktualisierung vor %s.",
+  "Última actualización hace %s.", "Ultimo aggiornamento %s fa.", "Última atualização há %s.",
+  "Ostatnia aktualizacja %s temu.")
+S(T_WAS_CLEAR, "All systems were operational.", "Tout était opérationnel.", "Alles war in Ordnung.",
+  "Todo estaba operativo.", "Tutto era operativo.", "Tudo estava operacional.", "Wszystko działało.")
+S(T_CLEAR_1, "All systems", "Tout est", "Alle Systeme", "Todo está", "Tutto è", "Tudo está", "Wszystko")
+S(T_CLEAR_2, "operational", "opérationnel", "in Ordnung", "operativo", "operativo", "operacional", "działa")
+S(T_NO_CHECKS, "No checks yet", "Aucune sonde", "Keine Checks", "Sin chequeos", "Zero controlli", "0 monitores",
+  "Brak kontroli")
+S(T_ADD_A_CHECK, "Add a check in SolidPing.", "Ajoutez-en dans SolidPing.", "In SolidPing hinzufügen.",
+  "Añada uno en SolidPing.", "Aggiungine uno in SolidPing.", "Adicione um no SolidPing.", "Dodaj ją w SolidPing.")
+S(T_NO_DATA_FROM, "No data from", "Rien reçu de", "Ohne Daten:", "Sin datos de", "Senza dati:", "Sem dados de",
+  "Bez danych:")
+S(T_N_CHECKS, "%d check|%d checks", "%d sonde|%d sondes", "%d Check|%d Checks", "%d chequeo|%d chequeos",
+  "%d controllo|%d controlli", "%d monitor|%d monitores", "%d kontrola|%d kontrole|%d kontroli")
+S(T_N_CHECKS_UP, "%d check up|%d checks up", "%d sonde OK|%d sondes OK", "%d Check OK|%d Checks OK",
+  "%d chequeo OK|%d chequeos OK", "%d controllo OK|%d controlli OK", "%d monitor OK|%d monitores OK",
+  "%d kontrola OK|%d kontrole OK|%d kontroli OK")
+S(T_N_UP, "%d up", "%d OK", "%d OK", "%d OK", "%d OK", "%d OK", "%d OK") // when the other one does not fit
+S(T_N_NO_DATA, "%d no data", "%d sans données", "%d ohne Daten", "%d sin datos", "%d senza dati", "%d sem dados",
+  "%d bez danych")
+S(T_N_VALIDATING, "%d validating", "%d en validation", "%d in Prüfung", "%d validando", "%d in verifica",
+  "%d validando", "%d w toku")
+S(T_N_WARNINGS, "%d warning|%d warnings", "%d alerte|%d alertes", "%d Warnung|%d Warnungen", "%d aviso|%d avisos",
+  "%d avviso|%d avvisi", "%d aviso|%d avisos", "%d uwaga|%d uwagi|%d uwag")
+S(T_OPEN_INCIDENTS, "Open incidents", "Incidents ouverts", "Offene Vorfälle", "Incidentes abiertos",
+  "Incidenti aperti", "Incidentes abertos", "Otwarte incydenty")
+S(T_FAILING_CHECKS, "Failing checks", "Sondes en échec", "Gestörte Checks", "Chequeos con fallo",
+  "Controlli in errore", "Com falha", "Błędne kontrole")
+// After a big number. The short ones are for when the others do not fit.
+S(T_LABEL_INCIDENTS, "open incident|open incidents", "incident ouvert|incidents ouverts",
+  "offener Vorfall|offene Vorfälle", "incidente abierto|incidentes abiertos", "incidente aperto|incidenti aperti",
+  "incidente aberto|incidentes abertos", "otwarty incydent|otwarte incydenty|otwartych incydentów")
+S(T_LABEL_INCIDENTS_SHORT, "incident|incidents", "incident|incidents", "Vorfall|Vorfälle", "incidente|incidentes",
+  "incidente|incidenti", "incidente|incidentes", "incydent|incydenty|incydentów")
+S(T_LABEL_FAILING, "failing check|failing checks", "sonde en échec|sondes en échec", "gestörter Check|gestörte Checks",
+  "chequeo con fallo|chequeos con fallo", "controllo in errore|controlli in errore",
+  "monitor com falha|monitores com falha", "błędna kontrola|błędne kontrole|błędnych kontroli")
+S(T_LABEL_FAILING_SHORT, "failing", "en échec", "gestört", "con fallo", "in errore", "com falha", "z błędem")
+S(T_LAST_KNOWN, "last known", "dernier état connu", "letzter Stand", "último dato", "ultimo dato", "último dado",
+  "ostatnie dane")
+S(T_N_LISTED, "%d listed", "%d affichés", "%d angezeigt", "%d en la lista", "%d in elenco", "%d na lista",
+  "%d na liście")
+S(T_N_NOT_ACKNOWLEDGED, "%d not acknowledged", "%d non acquitté|%d non acquittés", "%d nicht bestätigt",
+  "%d sin reconocer", "%d non in carico", "%d não confirmado|%d não confirmados", "%d bez potwierdzenia")
+S(T_ALL_ACKNOWLEDGED, "Acknowledged|All acknowledged", "Acquitté|Tous acquittés", "Bestätigt|Alle bestätigt",
+  "Reconocido|Todos reconocidos", "Preso in carico|Tutti presi in carico", "Confirmado|Todos confirmados",
+  "Potwierdzony|Wszystkie potwierdzone")
+S(T_OF, "of %d", "sur %d", "von %d", "de %d", "su %d", "de %d", "z %d")
+
+// Lists and details
+S(T_DECLARED, "declared", "déclaré", "gemeldet", "declarado", "dichiarato", "declarado", "zgłoszony")
+S(T_N_MORE, "%d more in SolidPing", "%d de plus dans SolidPing", "%d weitere in SolidPing", "%d más en SolidPing",
+  "%d in più in SolidPing", "Mais %d no SolidPing", "Jeszcze %d w SolidPing")
+S(T_NO_OPEN_INCIDENTS, "No open incidents", "Aucun incident ouvert", "Keine offenen Vorfälle",
+  "Sin incidentes abiertos", "Nessun incidente aperto", "Nenhum incidente aberto", "Brak otwartych incydentów")
+S(T_NO_FAILING_CHECKS, "No failing checks", "Aucune sonde en échec", "Keine gestörten Checks",
+  "Ningún chequeo con fallo", "Nessun controllo in errore", "Nenhum monitor com falha", "Brak błędnych kontroli")
+S(T_WORTH_A_LOOK, "Also worth a look · %d", "À surveiller aussi · %d", "Ebenfalls einen Blick wert · %d",
+  "También conviene mirar · %d", "Da tenere d’occhio · %d", "Também vale conferir · %d", "Warto też sprawdzić · %d")
+S(T_INCIDENT_N, "Incident #%d", "Incident #%d", "Vorfall #%d", "Incidente #%d", "Incidente #%d", "Incidente #%d",
+  "Incydent #%d")
+S(T_CHECK, "Check", "Sonde", "Check", "Chequeo", "Controllo", "Monitor", "Kontrola")
+S(T_STARTED, "Started", "Début", "Beginn", "Inicio", "Inizio", "Início", "Początek")
+S(T_ACKNOWLEDGED, "Acknowledged", "Acquitté", "Bestätigt", "Reconocido", "Preso in carico", "Confirmado",
+  "Potwierdzony")
+S(T_NOT_YET, "Not yet", "Pas encore", "Noch nicht", "Todavía no", "Non ancora", "Ainda não", "Jeszcze nie")
+S(T_ESCALATED, "Escalated", "Escaladé", "Eskaliert", "Escalado", "In escalation", "Escalado", "Eskalacja")
+S(T_FAILURES, "Failures", "Échecs", "Fehlschläge", "Fallos", "Errori", "Falhas", "Błędy")
+S(T_REGION, "Region", "Région", "Region", "Región", "Regione", "Região", "Region")
+S(T_SOURCE, "Source", "Source", "Quelle", "Origen", "Origine", "Origem", "Źródło")
+S(T_BY_A_PERSON, "Declared by a person", "Une personne", "Eine Person", "Una persona", "Una persona", "Uma pessoa",
+  "Zgłoszony ręcznie")
+S(T_LOADING, "Loading…", "Chargement…", "Wird geladen…", "Cargando…", "Caricamento…", "Carregando…", "Wczytywanie…")
+S(T_MESSAGE_FAILED, "Could not load the message.", "Impossible de charger le message.",
+  "Meldung nicht geladen.", "No se pudo cargar el mensaje.", "Messaggio non caricato.",
+  "Não foi possível carregar.", "Nie udało się wczytać.")
+S(T_CHECK_GONE, "This check no longer exists.", "Cette sonde n’existe plus.", "Diesen Check gibt es nicht mehr.",
+  "Este chequeo ya no existe.", "Questo controllo non esiste più.", "Este monitor não existe mais.",
+  "Ta kontrola już nie istnieje.")
+S(T_LAST_CHECKED, "Last checked", "Dernier test", "Zuletzt geprüft", "Último chequeo", "Ultima verifica",
+  "Verificado", "Sprawdzono")
+S(T_LAST_RESULT, "Last result", "Dernier résultat", "Ergebnis", "Resultado", "Risultato", "Resultado", "Wynik")
+S(T_RESPONSE_TIME, "Response time", "Réponse en", "Antwortzeit", "Respuesta en", "Risposta in", "Resposta em",
+  "Odpowiedź w")
+S(T_TARGET, "Target", "Cible", "Ziel", "Destino", "Destinazione", "Destino", "Cel")
+S(T_TYPE, "Type", "Type", "Typ", "Tipo", "Tipo", "Tipo", "Typ")
+S(T_EVERY, "Every", "Période", "Intervall", "Cada", "Ogni", "A cada", "Co")
+S(T_REGIONS, "Regions", "Régions", "Regionen", "Regiones", "Regioni", "Regiões", "Regiony")
+
+// Alerts
+S(T_NEW_INCIDENTS, "New incident|%d new incidents", "Nouvel incident|%d incidents",
+  "Neuer Vorfall|%d neue Vorfälle", "Nuevo incidente|%d incidentes", "Nuovo incidente|%d nuovi incidenti",
+  "Novo incidente|%d novos incidentes", "Nowy incydent|%d incydenty|%d incydentów")
+S(T_REOPENED_INCIDENTS, "Incident reopened|%d reopened", "Incident rouvert|%d rouverts",
+  "Vorfall wieder offen|%d wieder offen", "Incidente reabierto|%d reabiertos",
+  "Incidente riaperto|%d riaperti", "Incidente reaberto|%d reabertos",
+  "Incydent otwarty znów|%d otwarte znów|%d otwartych znów")
+S(T_AND_N_MORE, "and %d more", "et %d de plus", "und %d weitere", "y %d más", "e altri %d", "e mais %d", "i jeszcze %d")
+S(T_DISMISS, "Dismiss", "Ignorer", "Ausblenden", "Ocultar", "Ignora", "Dispensar", "Zamknij")
+S(T_DETAILS, "Details", "Détails", "Details", "Detalles", "Dettagli", "Detalhes", "Szczegóły")
+S(T_VIEW_ALL, "View all", "Tout voir", "Alle anzeigen", "Ver todos", "Vedi tutti", "Ver todos", "Pokaż")
+
+// Settings
+S(T_SETTINGS, "Settings", "Réglages", "Einstellungen", "Ajustes", "Impostazioni", "Configurações", "Ustawienia")
+S(T_SOUND, "Sound", "Son", "Ton", "Sonido", "Suono", "Som", "Dźwięk")
+S(T_ON_PERCENT, "On, %d%%", "Activé, %d %%", "Ein, %d %%", "Activado, %d %%", "Attivo, %d%%", "Ligado, %d%%",
+  "Włączony, %d%%")
+S(T_OFF, "Off", "Désactivé", "Aus", "Desactivado", "Disattivato", "Desligado", "Wyłączony")
+S(T_LEVEL, "Level", "Volume", "Lautstärke", "Volumen", "Volume", "Volume", "Głośność")
+S(T_PLAYED_ONCE, "Played once when you let go of the slider.", "Joué une fois quand vous le lâchez.",
+  "Wird beim Loslassen einmal abgespielt.", "Suena una vez al soltar el control.",
+  "Suona una volta al rilascio del cursore.", "Toca uma vez ao soltar o controle.",
+  "Odtwarzany raz po puszczeniu suwaka.")
+S(T_BRIGHTNESS, "Brightness", "Luminosité", "Helligkeit", "Brillo", "Luminosità", "Brilho", "Jasność")
+S(T_BRIGHTNESS_VALUES, "%d%%, %d%% in an incident", "%d %%, %d %% en incident", "%d %%, bei Vorfall %d %%",
+  "%d %%, %d %% con incidente", "%d%%, %d%% con incidente", "%d%%, %d%% com incidente", "%d%%, przy incydencie %d%%")
+S(T_NORMAL, "Normal", "Normale", "Normal", "Normal", "Normale", "Normal", "Zwykła")
+S(T_DURING_INCIDENT, "While an incident is open", "Pendant un incident", "Bei offenem Vorfall",
+  "Durante un incidente", "Durante un incidente", "Durante um incidente", "Podczas incydentu")
+S(T_LANGUAGE, "Language", "Langue", "Sprache", "Idioma", "Lingua", "Idioma", "Język")
+S(T_WIFI, "Wi-Fi", "Wi-Fi", "WLAN", "Wifi", "Wi-Fi", "Wi-Fi", "Wi-Fi")
+S(T_NETWORK, "Network", "Réseau", "Netzwerk", "Red", "Rete", "Rede", "Sieć")
+S(T_SIGNAL, "Signal", "Signal", "Signal", "Señal", "Segnale", "Sinal", "Sygnał")
+S(T_STRONG, "Strong", "Fort", "Stark", "Fuerte", "Forte", "Forte", "Silny")
+S(T_GOOD, "Good", "Bon", "Gut", "Buena", "Buono", "Bom", "Dobry")
+S(T_WEAK, "Weak", "Faible", "Schwach", "Débil", "Debole", "Fraco", "Słaby")
+S(T_ADDRESS, "Address", "Adresse", "Adresse", "Dirección", "Indirizzo", "Endereço", "Adres")
+S(T_NOT_CONNECTED, "Not connected", "Non connecté", "Nicht verbunden", "Sin conexión", "Non connesso",
+  "Não conectado", "Brak połączenia")
+S(T_CHANGE_NETWORK, "Change network", "Changer de réseau", "Netzwerk wechseln", "Cambiar de red", "Cambia rete",
+  "Trocar de rede", "Zmień sieć")
+S(T_SERVER, "Server", "Serveur", "Server", "Servidor", "Server", "Servidor", "Serwer")
+S(T_ORGANIZATION, "Organization", "Organisation", "Organisation", "Organización", "Organizzazione", "Organização",
+  "Organizacja")
+S(T_CONNECTION, "Connection", "Connexion", "Verbindung", "Conexión", "Connessione", "Conexão", "Połączenie")
+S(T_SIGN_OUT, "Sign out", "Se déconnecter", "Abmelden", "Cerrar sesión", "Esci", "Sair", "Wyloguj")
+S(T_SIGN_OUT_OF, "Sign out of %s?", "Quitter %s ?", "Von %s abmelden?", "¿Cerrar sesión en %s?",
+  "Uscire da %s?", "Sair de %s?", "Wylogować z %s?")
+S(T_SIGN_OUT_TEXT, "This display shows nothing until someone approves it again. Your checks keep running.",
+  "Cet écran n’affichera rien avant une nouvelle approbation. Vos sondes continuent.",
+  "Die Anzeige bleibt leer, bis sie erneut genehmigt wird. Ihre Checks laufen weiter.",
+  "La pantalla no mostrará nada hasta que alguien la apruebe. Sus chequeos siguen activos.",
+  "Lo schermo non mostrerà nulla finché non sarà approvato di nuovo. I controlli continuano.",
+  "A tela não mostra nada até ser aprovada de novo. Seus monitores continuam ativos.",
+  "Ekran nic nie pokaże do ponownego zatwierdzenia. Kontrole działają dalej.")
+S(T_CANCEL, "Cancel", "Annuler", "Abbrechen", "Cancelar", "Annulla", "Cancelar", "Anuluj")
+
+// Updates
+S(T_UPDATES, "Updates", "Mises à jour", "Updates", "Actualizaciones", "Aggiornamenti", "Atualizações", "Aktualizacje")
+S(T_AUTOMATIC, "Automatic", "Automatiques", "Automatisch", "Automáticas", "Automatici", "Automáticas", "Automatyczne")
+S(T_WHEN_YOU_ASK, "When you ask", "À la demande", "Auf Anfrage", "A petición", "Su richiesta", "Quando você pedir",
+  "Na żądanie")
+S(T_NOT_IN_BUILD, "Not in this build", "Pas dans cette version", "Nicht in dieser Version", "No en esta versión",
+  "Non in questa versione", "Não nesta versão", "Nie w tej wersji")
+S(T_NO_UPDATES_TEXT, "This build does not update itself. Install a new version over USB.",
+  "Cette version ne se met pas à jour seule. Installez la nouvelle par USB.",
+  "Diese Version aktualisiert sich nicht selbst. Installieren Sie eine neue über USB.",
+  "Esta versión no se actualiza sola. Instale una nueva por USB.",
+  "Questa versione non si aggiorna da sola. Installane una nuova via USB.",
+  "Esta versão não se atualiza sozinha. Instale uma nova por USB.",
+  "Ta wersja nie aktualizuje się sama. Zainstaluj nową przez USB.")
+S(T_VERSION, "Version", "Version", "Version", "Versión", "Versione", "Versão", "Wersja")
+S(T_VERSION_N, "Version %s", "Version %s", "Version %s", "Versión %s", "Versione %s", "Versão %s", "Wersja %s")
+S(T_WHEN_UNUSED, "Installed when nobody uses the display.", "Installées quand personne n’utilise l’écran.",
+  "Installation, wenn niemand die Anzeige benutzt.", "Se instalan cuando nadie usa la pantalla.",
+  "Installati quando nessuno usa lo schermo.", "Instaladas quando ninguém usa a tela.",
+  "Instalowane, gdy nikt nie używa ekranu.")
+S(T_LOOKING_FOR_VERSION, "Looking for a new version…", "Recherche d’une nouvelle version…",
+  "Neue Version wird gesucht…", "Buscando una nueva versión…", "Ricerca di una nuova versione…",
+  "Procurando uma nova versão…", "Szukanie nowej wersji…")
+S(T_LATEST_VERSION, "This is the latest version.", "C’est la dernière version.", "Dies ist die neueste Version.",
+  "Esta es la última versión.", "Questa è l’ultima versione.", "Esta é a versão mais recente.",
+  "To jest najnowsza wersja.")
+S(T_VERSION_REFUSED, "Version %s could not be installed.", "La version %s n’a pas pu être installée.",
+  "Version %s konnte nicht installiert werden.", "No se pudo instalar la versión %s.",
+  "Impossibile installare la versione %s.", "Não foi possível instalar a versão %s.",
+  "Nie udało się zainstalować wersji %s.")
+S(T_NO_UPDATE_SITE, "No answer from the update site.", "Le site des mises à jour ne répond pas.",
+  "Die Update-Website antwortet nicht.", "El sitio de actualizaciones no responde.",
+  "Il sito degli aggiornamenti non risponde.", "O site de atualizações não responde.",
+  "Strona aktualizacji nie odpowiada.")
+S(T_UPDATE_NOW, "Update now", "Mettre à jour", "Jetzt aktualisieren", "Actualizar ahora", "Aggiorna ora",
+  "Atualizar agora", "Aktualizuj teraz")
+S(T_UPDATING_TO, "Updating to version %s", "Installation de la %s", "Update auf Version %s",
+  "Actualizando a la %s", "Aggiornamento alla %s", "Atualizando para a %s", "Aktualizacja do wersji %s")
+S(T_KEEP_PLUGGED, "Keep it plugged in. It restarts by itself.", "Laissez l’écran branché. Il redémarre tout seul.",
+  "Nicht ausstecken. Neustart erfolgt automatisch.", "No la desenchufe. Se reinicia sola.",
+  "Non scollegarlo. Si riavvia da solo.", "Não desligue da tomada. Ela reinicia sozinha.",
+  "Nie odłączaj. Uruchomi się sam ponownie.")
+
+// About
+S(T_ABOUT, "About", "À propos", "Info", "Acerca de", "Informazioni", "Sobre", "Informacje")
+S(T_SOLIDPING_DISPLAY, "SolidPing display", "Écran SolidPing", "SolidPing-Anzeige", "Pantalla SolidPing",
+  "Schermo SolidPing", "Tela SolidPing", "Ekran SolidPing")
+S(T_UPTIME, "Uptime", "Allumé depuis", "Laufzeit", "Encendida hace", "Acceso da", "Ligada há", "Czas pracy")
+S(T_FREE_MEMORY, "Free memory", "Mémoire libre", "Freier Speicher", "Memoria libre", "Memoria libera",
+  "Memória livre", "Wolna pamięć")
+S(T_SERVER_VERSION, "Server version", "Version serveur", "Serverversion", "Versión servidor", "Versione server",
+  "Versão servidor", "Wersja serwera")
+
+// Report a problem
+S(T_REPORT, "Report a problem", "Signaler un problème", "Problem melden", "Informar problema", "Segnala un problema",
+  "Relatar problema", "Zgłoś problem")
+S(T_REPORT_TEXT, "Sends this picture, the status and the log.", "Envoie cette image, l’état et le journal.",
+  "Sendet dieses Bild, den Status und das Protokoll.", "Envía esta imagen, el estado y el registro.",
+  "Invia questa immagine, lo stato e il registro.", "Envia esta imagem, o status e o log.",
+  "Wysyła ten obraz, stan i dziennik.")
+S(T_LOOKS_WRONG, "Looks wrong", "Mal affiché", "Falsche Anzeige", "Se ve mal", "Si vede male", "Aparência errada",
+  "Źle wygląda")
+S(T_WRONG_DATA, "Wrong data", "Infos fausses", "Falsche Daten", "Datos erróneos", "Dati errati", "Dados errados",
+  "Złe dane")
+S(T_NOT_RESPONDING, "Not responding", "Ne répond pas", "Reagiert nicht", "No responde", "Non risponde",
+  "Não responde", "Nie reaguje")
+S(T_OTHER, "Other", "Autre", "Sonstiges", "Otro", "Altro", "Outro", "Inne")
+S(T_REPORT_SENDING, "Sending the report", "Envoi du rapport", "Bericht wird gesendet", "Enviando el informe",
+  "Invio della segnalazione", "Enviando o relatório", "Wysyłanie zgłoszenia")
+S(T_REPORT_SENT, "Report sent", "Rapport envoyé", "Bericht gesendet", "Informe enviado", "Segnalazione inviata",
+  "Relatório enviado", "Zgłoszenie wysłane")
+S(T_THANK_YOU, "Thank you.", "Merci.", "Vielen Dank.", "Gracias.", "Grazie.", "Obrigado.", "Dziękujemy.")
+S(T_NOT_SENT_YET, "Not sent yet", "Pas encore envoyé", "Noch nicht gesendet", "Aún no enviado", "Non ancora inviata",
+  "Ainda não enviado", "Jeszcze nie wysłane")
+S(T_NOT_SENT_YET_TEXT, "The display sends it when the server answers again.",
+  "L’écran l’enverra quand le serveur répondra à nouveau.",
+  "Die Anzeige sendet ihn, sobald der Server wieder antwortet.",
+  "La pantalla lo enviará cuando el servidor vuelva a responder.",
+  "Lo schermo la invierà quando il server risponderà di nuovo.",
+  "A tela envia quando o servidor responder de novo.", "Ekran wyśle je, gdy serwer znów odpowie.")
+S(T_NOT_AVAILABLE, "Not available", "Non disponible", "Nicht verfügbar", "No disponible", "Non disponibile",
+  "Não disponível", "Niedostępne")
+S(T_NO_REPORTS_TEXT, "This SolidPing server does not take reports.", "Ce serveur SolidPing n’accepte pas les rapports.",
+  "Dieser SolidPing-Server nimmt keine Berichte an.", "Este servidor SolidPing no acepta informes.",
+  "Questo server SolidPing non accetta segnalazioni.", "Este servidor SolidPing não aceita relatórios.",
+  "Ten serwer SolidPing nie przyjmuje zgłoszeń.")
+S(T_NOT_SENT, "Not sent", "Non envoyé", "Nicht gesendet", "No enviado", "Non inviata", "Não enviado", "Nie wysłano")
+S(T_TOO_MANY_REPORTS_TEXT, "The server takes no more reports for now. Try again later.",
+  "Le serveur n’accepte plus de rapports pour l’instant. Réessayez plus tard.",
+  "Der Server nimmt zurzeit keine Berichte mehr an. Versuchen Sie es später erneut.",
+  "El servidor no acepta más informes por ahora. Inténtelo más tarde.",
+  "Per ora il server non accetta altre segnalazioni. Riprova più tardi.",
+  "O servidor não aceita mais relatórios por enquanto. Tente mais tarde.",
+  "Serwer nie przyjmuje na razie więcej zgłoszeń. Spróbuj później.")
+S(T_REPORT_REFUSED_TEXT, "The server refused the report.", "Le serveur a refusé le rapport.",
+  "Der Server hat den Bericht abgelehnt.", "El servidor rechazó el informe.",
+  "Il server ha rifiutato la segnalazione.", "O servidor recusou o relatório.", "Serwer odrzucił zgłoszenie.")
+S(T_CLOSE, "Close", "Fermer", "Schließen", "Cerrar", "Chiudi", "Fechar", "Zamknij")
+
+// Setup
+S(T_CONNECTING_TO, "Connecting to %s", "Connexion à %s", "Verbindung mit %s", "Conectando a %s", "Connessione a %s",
+  "Conectando a %s", "Łączenie z %s")
+S(T_OPEN_SETTINGS, "Open settings", "Ouvrir les réglages", "Einstellungen öffnen", "Abrir ajustes",
+  "Apri impostazioni", "Abrir configurações", "Otwórz ustawienia")
+S(T_CHOOSE_NETWORK, "Choose a network", "Choisir un réseau", "Netzwerk wählen", "Elija una red", "Scegli una rete",
+  "Escolha uma rede", "Wybierz sieć")
+S(T_LOOKING_FOR_NETWORKS, "Looking for networks…", "Recherche des réseaux…", "Netzwerke werden gesucht…",
+  "Buscando redes…", "Ricerca delle reti…", "Procurando redes…", "Szukanie sieci…")
+S(T_NO_NETWORK, "No network found. This display only sees 2.4 GHz networks.",
+  "Aucun réseau trouvé. Cet écran ne voit que les réseaux 2,4 GHz.",
+  "Kein Netzwerk gefunden. Die Anzeige sieht nur Netzwerke mit 2,4 GHz.",
+  "No se encontró ninguna red. Esta pantalla solo ve redes de 2,4 GHz.",
+  "Nessuna rete trovata. Questo schermo vede solo le reti a 2,4 GHz.",
+  "Nenhuma rede encontrada. Esta tela só vê redes de 2,4 GHz.",
+  "Nie znaleziono sieci. Ten ekran widzi tylko sieci 2,4 GHz.")
+S(T_SEARCH_AGAIN, "Search again", "Rechercher à nouveau", "Erneut suchen", "Buscar de nuevo", "Cerca di nuovo",
+  "Procurar de novo", "Szukaj ponownie")
+S(T_NOT_SUPPORTED, "Not supported", "Non géré", "Geht nicht", "No compatible", "Non supportata", "Incompatível",
+  "Niezgodna")
+S(T_OTHER_NETWORK, "Other network…", "Autre réseau…", "Anderes Netzwerk…", "Otra red…", "Altra rete…", "Outra rede…",
+  "Inna sieć…")
+S(T_NETWORK_NAME, "Network name", "Nom du réseau", "Name des Netzwerks", "Nombre de la red", "Nome della rete",
+  "Nome da rede", "Nazwa sieci")
+S(T_PASSWORD_FOR, "Password for %s", "Mot de passe de %s", "Passwort für %s", "Contraseña de %s", "Password di %s",
+  "Senha de %s", "Hasło do %s")
+S(T_WRONG_PASSWORD_FOR, "Wrong password for %s", "Mot de passe faux : %s", "Falsches Passwort: %s",
+  "Contraseña errónea: %s", "Password errata: %s", "Senha errada: %s", "Złe hasło do %s")
+S(T_CANNOT_JOIN, "Cannot join %s", "%s ne répond pas", "%s nicht erreichbar", "Sin conexión a %s", "%s non risponde",
+  "%s não responde", "%s nie odpowiada")
+S(T_CANNOT_JOIN_TEXT, "It does not answer. Move closer, or choose another network.",
+  "Rapprochez l’écran, ou choisissez un autre réseau.",
+  "Gehen Sie näher heran oder wählen Sie ein anderes Netzwerk.", "No responde. Acérquese o elija otra red.",
+  "Avvicinati o scegli un’altra rete.", "Aproxime-se ou escolha outra rede.",
+  "Podejdź bliżej lub wybierz inną sieć.")
+S(T_NETWORKS, "Networks", "Réseaux", "Netzwerke", "Redes", "Reti", "Redes", "Sieci")
+S(T_TRY_AGAIN, "Try again", "Réessayer", "Erneut", "Reintentar", "Riprova", "Tentar de novo", "Ponów")
+S(T_SOLIDPING_SERVER, "SolidPing server", "Serveur SolidPing", "SolidPing-Server", "Servidor SolidPing",
+  "Server SolidPing", "Servidor SolidPing", "Serwer SolidPing")
+S(T_OWN_SERVER, "Running your own SolidPing? Change the address.",
+  "Vous hébergez votre SolidPing ? Changez l’adresse.", "Eigenes SolidPing? Ändern Sie die Adresse.",
+  "¿Tiene su propio SolidPing? Cambie la dirección.", "Hai il tuo SolidPing? Cambia l’indirizzo.",
+  "Tem seu próprio SolidPing? Mude o endereço.", "Masz własny SolidPing? Zmień adres.")
+S(T_CHANGE, "Change", "Changer", "Ändern", "Cambiar", "Cambia", "Mudar", "Zmień")
+S(T_CONTINUE, "Continue", "Continuer", "Weiter", "Continuar", "Continua", "Continuar", "Dalej")
+S(T_SERVER_ADDRESS, "Server address", "Adresse du serveur", "Serveradresse", "Dirección del servidor",
+  "Indirizzo del server", "Endereço do servidor", "Adres serwera")
+S(T_CANNOT_REACH, "Cannot reach the server", "Serveur injoignable", "Server nicht erreichbar", "El servidor no responde",
+  "Server irraggiungibile", "O servidor não responde", "Serwer nie odpowiada")
+S(T_CANNOT_REACH_TEXT, "%s does not answer. Check the address.", "%s ne répond pas. Vérifiez l’adresse.",
+  "%s antwortet nicht. Prüfen Sie die Adresse.", "%s no responde. Compruebe la dirección.",
+  "%s non risponde. Controlla l’indirizzo.", "%s não responde. Confira o endereço.",
+  "%s nie odpowiada. Sprawdź adres.")
+S(T_NOT_SOLIDPING, "Not a SolidPing server", "Pas un serveur SolidPing", "Kein SolidPing-Server",
+  "No es un servidor SolidPing", "Non è un server SolidPing", "Não é um servidor SolidPing", "To nie serwer SolidPing")
+S(T_NOT_SOLIDPING_TEXT, "%s answers, but it is not SolidPing.", "%s répond, mais ce n’est pas SolidPing.",
+  "%s antwortet, ist aber nicht SolidPing.", "%s responde, pero no es SolidPing.",
+  "%s risponde, ma non è SolidPing.", "%s responde, mas não é o SolidPing.", "%s odpowiada, ale to nie SolidPing.")
+S(T_CHANGE_ADDRESS, "Change address", "Changer l’adresse", "Adresse ändern", "Otra dirección", "Cambia indirizzo",
+  "Mudar endereço", "Zmień adres")
+S(T_LOOKING_FOR_SOLIDPING, "Looking for SolidPing", "Recherche de SolidPing", "SolidPing wird gesucht",
+  "Buscando SolidPing", "Ricerca di SolidPing", "Procurando o SolidPing", "Szukanie SolidPing")
+S(T_NOT_SIGNED_IN, "Not signed in", "Non connecté", "Nicht angemeldet", "Sesión cerrada", "Accesso non attivo",
+  "Sem acesso", "Nie zalogowano")
+S(T_NOT_SIGNED_IN_TEXT,
+  "The access of this display expired or was revoked. It shows nothing until you connect it again.",
+  "L’accès de cet écran a expiré ou a été révoqué. Il n’affiche rien avant d’être reconnecté.",
+  "Der Zugang ist abgelaufen oder wurde widerrufen. Verbinden Sie die Anzeige erneut.",
+  "El acceso de esta pantalla caducó o fue revocado. No muestra nada hasta que la conecte.",
+  "L’accesso di questo schermo è scaduto o è stato revocato. Collegalo di nuovo.",
+  "O acesso desta tela expirou ou foi revogado. Ela não mostra nada até ser reconectada.",
+  "Dostęp tego ekranu wygasł lub został cofnięty. Połącz go ponownie.")
+S(T_CONNECT_AGAIN, "Connect again", "Reconnecter", "Erneut verbinden", "Conectar de nuevo", "Collega di nuovo",
+  "Conectar de novo", "Połącz ponownie")
+S(T_ACCESS_REFUSED, "Access refused", "Accès refusé", "Zugang abgelehnt", "Acceso rechazado", "Accesso rifiutato",
+  "Acesso recusado", "Odmowa dostępu")
+S(T_ACCESS_REFUSED_TEXT, "Someone refused this display in SolidPing.", "Quelqu’un a refusé cet écran dans SolidPing.",
+  "Jemand hat diese Anzeige in SolidPing abgelehnt.", "Alguien rechazó esta pantalla en SolidPing.",
+  "Qualcuno ha rifiutato questo schermo in SolidPing.", "Alguém recusou esta tela no SolidPing.",
+  "Ktoś odrzucił ten ekran w SolidPing.")
+S(T_APPROVE_ACCESS, "Approve access", "Approuver l’accès", "Zugang genehmigen", "Aprobar el acceso",
+  "Approva l’accesso", "Aprovar o acesso", "Zatwierdź dostęp")
+S(T_SCAN, "Scan, or open", "Scannez, ou ouvrez", "Scannen oder öffnen:", "Escanee o abra", "Scansiona o apri",
+  "Escaneie ou abra", "Zeskanuj lub otwórz")
+S(T_ENTER_CODE, "and enter this code.", "et entrez ce code.", "und Code eingeben.", "y escriba el código.",
+  "e inserisci il codice.", "e digite este código.", "i wpisz ten kod.")
+// The quoted words are those of the approval page of the server.
+S(T_PICK_NO_EXPIRATION, "Pick “No expiration”, or this display stops after 90 days.",
+  "Prenez « Sans expiration », sinon l’écran s’arrête après 90 jours.",
+  "Wählen Sie „Kein Ablauf“, sonst endet der Zugang nach 90 Tagen.",
+  "Elija «Sin caducidad», o la pantalla se detendrá en 90 días.",
+  "Scegli «Nessuna scadenza», o lo schermo si ferma dopo 90 giorni.",
+  "Escolha “Sem expiração”, ou a tela para depois de 90 dias.",
+  "Wybierz „Bez wygaśnięcia”, inaczej ekran przestanie działać po 90 dniach.")
