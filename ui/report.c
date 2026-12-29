@@ -18,6 +18,7 @@ static const char *const NAMES[PAGES] = {
     [PAGE_OVERVIEW] = "overview",
     [PAGE_INCIDENTS] = "incidents",
     [PAGE_CHECKS] = "checks",
+    [PAGE_SILENT] = "silent",
     [PAGE_INCIDENT] = "incident",
     [PAGE_CHECK] = "check",
     [PAGE_SETTINGS] = "settings",

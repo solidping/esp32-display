@@ -48,6 +48,11 @@ static void incident_line(char *out, size_t size, const incident_t *incident)
 static void check_line(char *out, size_t size, const check_t *check)
 {
     char since[24];
+    if (check->status == CHECK_NO_DATA && check->since != 0) {
+        snprintf(out, size, "No data for %s · %s", ui_since(since, sizeof(since), check->since),
+                 check->place[0] != '\0' ? check->place : check->type);
+        return;
+    }
     snprintf(out, size, "%s%s%s · %s", check_look(check->status)->word, check->since != 0 ? " · " : "",
              check->since != 0 ? ui_since(since, sizeof(since), check->since) : "", check->type);
 }
@@ -67,6 +72,11 @@ static void note(char *out, size_t size, const board_t *board, bool with_no_data
 }
 
 // Overview
+
+static void on_check(lv_event_t *event)
+{
+    ui_open(PAGE_CHECK, scroll_row_uid(lv_event_get_current_target(event)));
+}
 
 static void top_bar(lv_obj_t *root, const store_t *store, bool stale)
 {
@@ -96,24 +106,19 @@ static void hero(lv_obj_t *root, const board_t *board, bool stale)
 {
     char line[64];
     char more[32];
-    int no_data = board->checks[CHECK_NO_DATA];
     int up = board->checks[CHECK_UP];
     bool clear = false;
-    const char *symbol = ICON_CLOCK;
+    const char *symbol = ICON_CIRCLE_CHECK;
     const char *first = "All systems";
-    char second[32] = "operational";
+    const char *second = "operational";
     note(more, sizeof(more), board, false);
     snprintf(line, sizeof(line), "%d check%s up%s", up, up == 1 ? "" : "s", more);
     if (checks_total(board) == 0) {
         symbol = ICON_CIRCLE_DASHED;
         first = "No checks yet";
-        second[0] = '\0';
-    } else if (no_data > 0) {
-        first = "No data from";
-        snprintf(second, sizeof(second), "%d check%s", no_data, no_data == 1 ? "" : "s");
+        second = "";
     } else {
-        clear = true;
-        symbol = ICON_CIRCLE_CHECK;
+        clear = board->checks[CHECK_NO_DATA] == 0; // else only drawn when not live
     }
 
     if (stale) {
@@ -185,7 +190,7 @@ static void number_and_label(lv_obj_t *obj, const summary_t *summary, int y, int
     icon(obj, 276, icon_y, quiet, ICON_CHEVRON_RIGHT);
 }
 
-static void big_panel(lv_obj_t *root, int y, const summary_t *summary, bool stale)
+static lv_obj_t *big_panel(lv_obj_t *root, int y, const summary_t *summary, bool stale)
 {
     const look_t *look = summary->look;
     bool solid = summary->solid && !stale;
@@ -203,6 +208,7 @@ static void big_panel(lv_obj_t *root, int y, const summary_t *summary, bool stal
     icon(obj, 12, 68, stale ? C_MUTED : solid ? look->on_fill : summary->row->color, summary->row->icon);
     text(obj, 40, 66, 252, 24, &font_lg, color, summary->name);
     text(obj, 40, 92, 252, 18, &font_sm, quiet, summary->line);
+    return obj;
 }
 
 static void small_panel(lv_obj_t *root, int y, const summary_t *summary, bool stale)
@@ -279,6 +285,26 @@ static void failing_summary(summary_t *out, const board_t *board, bool stale)
     }
 }
 
+// Checks without a recent result: nothing measures them any more, which says nothing about what they check.
+static void silent_summary(summary_t *out, const board_t *board)
+{
+    int total = board->checks[CHECK_NO_DATA];
+    int up = board->checks[CHECK_UP];
+    *out = (summary_t){
+        .page = PAGE_SILENT,
+        .count = total,
+        .label = total >= 100 ? "silent" : "not reporting",
+        .look = check_look(CHECK_NO_DATA),
+        .row = check_look(CHECK_NO_DATA),
+        .name = "",
+    };
+    snprintf(out->second, sizeof(out->second), "%d other check%s up", up, up == 1 ? "" : "s");
+    if (board->silent_count > 0) {
+        out->name = board->silent[0].name;
+        check_line(out->line, sizeof(out->line), &board->silent[0]);
+    }
+}
+
 void page_overview(lv_obj_t *root)
 {
     const store_t *store = plat_store();
@@ -297,7 +323,18 @@ void page_overview(lv_obj_t *root)
         small_panel(root, 44, &incidents, stale);
         big_panel(root, 116, &checks, stale);
     } else {
-        hero(root, board, stale);
+        if (board->checks[CHECK_NO_DATA] > 0 && !stale) {
+            static summary_t silent;
+            silent_summary(&silent, board);
+            lv_obj_t *obj = big_panel(root, 44, &silent, false);
+            if (silent.count == 1 && board->silent_count == 1) { // no need for a list
+                lv_obj_remove_event_cb(obj, on_open);
+                scroll_row(obj, board->silent[0].uid);
+                on_click(obj, on_check, NULL);
+            }
+        } else {
+            hero(root, board, stale);
+        }
         tile(root, 8, "Open incidents", PAGE_INCIDENTS, stale);
         tile(root, 164, "Failing checks", PAGE_CHECKS, stale);
     }
@@ -308,11 +345,6 @@ void page_overview(lv_obj_t *root)
 static void on_incident(lv_event_t *event)
 {
     ui_open(PAGE_INCIDENT, scroll_row_uid(lv_event_get_current_target(event)));
-}
-
-static void on_check(lv_event_t *event)
-{
-    ui_open(PAGE_CHECK, scroll_row_uid(lv_event_get_current_target(event)));
 }
 
 static void row(lv_obj_t *area, int *y, const char *uid, const look_t *look, const char *name, const char *line,
@@ -391,7 +423,8 @@ void page_checks(lv_obj_t *root)
 {
     const board_t *board = &plat_store()->board;
     int total = failing(board);
-    int others = board->checks[CHECK_VALIDATING] + board->checks[CHECK_WARNING] + board->checks[CHECK_NO_DATA];
+    int silent = board->checks[CHECK_NO_DATA];
+    int others = board->checks[CHECK_VALIDATING] + board->checks[CHECK_WARNING] + silent;
     list_header(root, "Failing checks", total);
     lv_obj_t *area = scroll_area(root);
     int y = 0;
@@ -410,8 +443,26 @@ void page_checks(lv_obj_t *root)
         snprintf(value, sizeof(value), "Also worth a look · %d", others);
         text(area, 16, y, 288, 32, &font_sm, C_MUTED, value);
         y += 32;
+        check_rows(area, &y, board->silent, board->silent_count);
+        more_row(area, &y, silent - board->silent_count);
         check_rows(area, &y, board->others, board->others_count);
-        more_row(area, &y, others - board->others_count);
+        more_row(area, &y, others - silent - board->others_count);
+    }
+    box(area, 0, y, 1, 4);
+    stale_strip(root);
+}
+
+void page_silent(lv_obj_t *root)
+{
+    const board_t *board = &plat_store()->board;
+    int total = board->checks[CHECK_NO_DATA];
+    list_header(root, "Not reporting", total);
+    lv_obj_t *area = scroll_area(root);
+    int y = 0;
+    check_rows(area, &y, board->silent, board->silent_count);
+    more_row(area, &y, total - board->silent_count);
+    if (total == 0) {
+        nothing(area, "All checks report");
     }
     box(area, 0, y, 1, 4);
     stale_strip(root);
@@ -529,6 +580,11 @@ static const check_t *listed_check(const board_t *board, const char *uid)
             return &board->others[i];
         }
     }
+    for (int i = 0; i < board->silent_count; i++) {
+        if (strcmp(board->silent[i].uid, uid) == 0) {
+            return &board->silent[i];
+        }
+    }
     return NULL;
 }
 
@@ -540,6 +596,22 @@ static void format_period(char *out, size_t size, int seconds)
         snprintf(out, size, "%d s", seconds);
     } else {
         text_duration(out, size, seconds);
+    }
+}
+
+// In place of the message of the last result, which describes a past that nothing confirms.
+static void silence(char *out, size_t size, const check_details_t *details)
+{
+    char period[24];
+    format_period(period, sizeof(period), details->period_s);
+    int used = snprintf(out, size, "No result%s%s. The service itself may be fine.",
+                        period[0] != '\0' ? ", although it should run every " : " lately", period);
+    if (strcmp(details->agent_status, "deleted") == 0) {
+        snprintf(out + used, size - used, " Its agent was deleted.");
+    } else if (strcmp(details->agent_status, "revoked") == 0) {
+        snprintf(out + used, size - used, " Its agent %s was revoked.", details->agent);
+    } else if (strcmp(details->agent_status, "offline") == 0) {
+        snprintf(out + used, size - used, " Its agent %s is offline.", details->agent);
     }
 }
 
@@ -568,7 +640,11 @@ void page_check(lv_obj_t *root)
     snprintf(value, sizeof(value), "for %s", ui_since(since, sizeof(since), check.since));
     status_block(area, &y, look->color, look->icon, look->word, check.since != 0 ? value : "");
     text_block(area, &y, 4, &font_lg, C_FG, check.name);
-    if (ready) {
+    if (ready && check.status == CHECK_NO_DATA) {
+        char why[256];
+        silence(why, sizeof(why), details);
+        text_block(area, &y, 10, &font_md, C_FG, why);
+    } else if (ready) {
         text_block(area, &y, 10, &font_md, C_FG, details->message);
     } else {
         static const char *const words[] = {

@@ -14,6 +14,7 @@ typedef enum {
     PAGE_OVERVIEW,
     PAGE_INCIDENTS,
     PAGE_CHECKS,
+    PAGE_SILENT, // the checks without data
     PAGE_INCIDENT, // uid
     PAGE_CHECK,    // uid
     PAGE_SETTINGS,
@@ -43,6 +44,7 @@ void page_boot(lv_obj_t *root);
 void page_overview(lv_obj_t *root);
 void page_incidents(lv_obj_t *root);
 void page_checks(lv_obj_t *root);
+void page_silent(lv_obj_t *root);
 void page_incident(lv_obj_t *root);
 void page_check(lv_obj_t *root);
 void page_settings(lv_obj_t *root);

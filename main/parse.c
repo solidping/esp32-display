@@ -135,6 +135,14 @@ static check_status_t status_of(const cJSON *check)
     return CHECK_NO_DATA;
 }
 
+static void read_place(const cJSON *check, char *out, size_t size)
+{
+    const char *agent = string(check, "agent.name");
+    const cJSON *regions = child(check, "regions");
+    const char *region = cJSON_GetStringValue(cJSON_GetArrayItem(regions, 0));
+    text_clean(out, size, agent[0] != '\0' ? agent : cJSON_GetArraySize(regions) == 1 && region != NULL ? region : "");
+}
+
 static void read_check(const cJSON *item, check_t *out)
 {
     memset(out, 0, sizeof(*out));
@@ -142,7 +150,14 @@ static void read_check(const cJSON *item, check_t *out)
     out->status = status_of(item);
     text_clean(out->name, sizeof(out->name), string(item, "name"));
     text_clean(out->type, sizeof(out->type), string(item, "type"));
+    read_place(item, out->place, sizeof(out->place));
     out->since = parse_time(string(item, "statusChangedAt"));
+    if (out->status == CHECK_NO_DATA) {
+        // The server notices the silence some time after it starts.
+        const char *last = string(item, "lastResultAt");
+        int64_t start = parse_time(last[0] != '\0' ? last : string(item, "createdAt"));
+        out->since = start != 0 ? start : out->since;
+    }
 }
 
 // Fills one of the two lists of checks, sorted by status, and counts from it the statuses from first to last.
@@ -169,22 +184,36 @@ static bool read_checks(const char *json, board_t *board, check_t *list, int *li
     return data != NULL;
 }
 
+// Counts the checks that did not fit in a list: they have the status of the last one that did.
+static void count_missing(const char *json, board_t *board, const check_t *list, int list_count)
+{
+    int missing = parse_total(json) - list_count;
+    if (missing > 0 && list_count > 0) {
+        board->checks[list[list_count - 1].status] += missing;
+    }
+}
+
 bool parse_failing(const char *json, board_t *board)
 {
     if (!read_checks(json, board, board->failing, &board->failing_count, CHECK_DOWN, CHECK_DEGRADED)) {
         return false;
     }
-    // The server sends those that are down first: the ones that did not fit have the status of the last one.
-    int missing = parse_total(json) - board->failing_count;
-    if (missing > 0 && board->failing_count > 0) {
-        board->checks[board->failing[board->failing_count - 1].status] += missing;
+    count_missing(json, board, board->failing, board->failing_count); // the server sends those that are down first
+    return true;
+}
+
+bool parse_silent(const char *json, board_t *board)
+{
+    if (!read_checks(json, board, board->silent, &board->silent_count, CHECK_NO_DATA, CHECK_NO_DATA)) {
+        return false;
     }
+    count_missing(json, board, board->silent, board->silent_count);
     return true;
 }
 
 bool parse_others(const char *json, board_t *board)
 {
-    return read_checks(json, board, board->others, &board->others_count, CHECK_VALIDATING, CHECK_NO_DATA);
+    return read_checks(json, board, board->others, &board->others_count, CHECK_VALIDATING, CHECK_WARNING);
 }
 
 static void read_regions(const cJSON *check, char *out, size_t size)
@@ -227,6 +256,8 @@ bool parse_check(const char *json, check_details_t *details)
         }
         text_clean(details->target, sizeof(details->target), string(check, "targetHost"));
         read_regions(check, details->regions, sizeof(details->regions));
+        text_clean(details->agent, sizeof(details->agent), string(check, "agent.name"));
+        text_clean(details->agent_status, sizeof(details->agent_status), string(check, "agent.status"));
         details->checked = parse_time(string(check, "lastResultAt"));
         details->duration_ms = number(check, "lastResult.durationMs", -1);
         int hours, minutes, seconds;

@@ -55,7 +55,8 @@ typedef struct {
     check_status_t status;
     char name[NAME_SIZE];
     char type[24];
-    int64_t since;
+    char place[48]; // what runs it: its agent, or its region when it has only one
+    int64_t since;  // CHECK_NO_DATA: its last result, or its creation when it never had one
 } check_t;
 
 typedef struct {
@@ -66,7 +67,9 @@ typedef struct {
     int failing_count;
     check_t failing[LISTED_MAX]; // down, then degraded
     int others_count;
-    check_t others[LISTED_MAX]; // validating, warning, no data
+    check_t others[LISTED_MAX]; // validating, warning
+    int silent_count;
+    check_t silent[LISTED_MAX]; // no data
 } board_t;
 
 typedef enum {
@@ -84,6 +87,8 @@ typedef struct {
     char result[16];
     char target[NAME_SIZE];
     char regions[NAME_SIZE];
+    char agent[48];        // the one agent that runs it, if it has one
+    char agent_status[16]; // online, offline, revoked, deleted
     int64_t checked;
     int duration_ms; // below 0: unknown
     int period_s;

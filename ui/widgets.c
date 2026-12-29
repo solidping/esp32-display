@@ -20,7 +20,7 @@ const look_t *check_look(check_status_t status)
         [CHECK_DEGRADED] = {C_DEGRADED, C_DEGRADED_TINT, C_DEGRADED, C_BG, ICON_TRIANGLE_ALERT, "Degraded"},
         [CHECK_VALIDATING] = {C_WARN, C_WARN_TINT, C_WARN, C_BG, ICON_CIRCLE_DASHED, "Validating"},
         [CHECK_WARNING] = {C_WARN, C_WARN_TINT, C_WARN, C_BG, ICON_CIRCLE_ALERT, "Warning"},
-        [CHECK_NO_DATA] = {C_MUTED, C_PANEL, C_PANEL, C_FG, ICON_CLOCK, "No data"},
+        [CHECK_NO_DATA] = {C_WARN, C_WARN_TINT, C_WARN, C_BG, ICON_CLOCK, "No data"},
         [CHECK_UP] = {C_OK, C_OK_TINT, C_OK, C_BG, ICON_CIRCLE_CHECK, "Up"},
     };
     return &looks[status];

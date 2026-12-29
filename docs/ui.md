@@ -14,6 +14,7 @@
 ```
 Overview ─ tap incidents panel ─> Open incidents ─ tap row ─> Incident #42
          ─ tap failing panel ───> Failing checks ─ tap row ─> Check
+         ─ tap silent panel ────> Not reporting ── tap row ─> Check   (only one: straight to Check)
          ─ tap gear ────────────> Settings ─> Sound | Brightness | Wi-Fi | SolidPing | Updates | About
 Alert (over anything) ─ Details ─> Incident #43     (back from there: Overview)
                       ─ View all > Open incidents   (back from there: Overview)
@@ -51,7 +52,7 @@ From the dashboard's `.dark` block. Use the **Code** column: these values lose n
 | `white` | | **#FFFFFF** | Text on `down_fill` and `primary_fill`, QR background |
 | logo | #F9296B | bitmap only | Boot and About only. Never on the overview, where it would read as red |
 
-"No data" uses `muted`, with the clock icon, like the dashboard.
+"No data" uses `warn`, with the clock icon. The dashboard shows it in grey, but from 3 m grey reads as "nothing to see".
 
 ### Type (Inter)
 | Style | px / weight | Box h | Use |
@@ -96,9 +97,9 @@ Two sizes: **20** (all) and **64** (`circle-check circle-dashed clock wifi-off c
 
 **Counts:** 0-999 as is, then `1k+` … `9k+`. Singular when 1: `open incident`, `failing check`.
 
-**Failing** = enabled checks down + degraded. Validating, warning and no data are never in that number: they appear as a short note on the overview and in a second section of the checks list. Disabled and pending checks never appear.
+**Failing** = enabled checks down + degraded. Validating, warning and no data are never in that number: they appear as a short note on the overview and in a second section of the checks list. **Silent** = no data: nothing measures the check any more, which does not say that the service is down. Alone, they get their own panel on the overview (state D). Disabled and pending checks never appear.
 
-**Order.** Incidents: not acknowledged first, then newest first. Checks: down, degraded, most recent change first; then validating, warning, no data.
+**Order.** Incidents: not acknowledged first, then newest first. Checks: down, degraded, most recent change first; then no data, validating, warning.
 
 **Truncation:** `LV_LABEL_LONG_MODE_DOTS` with a fixed height of one line, unless "wrap" is written.
 
@@ -135,10 +136,10 @@ Hero variants (same boxes, `panel` background, `muted` icon):
 
 | Case | Icon | Lines | Third line |
 |---|---|---|---|
-| Checks without data | `clock` | `No data from` / `12 checks` | `116 checks up` |
 | No check in the organization | `circle-dashed` | `No checks yet` | `Add a check in SolidPing.` at y 96 |
 
 **State B, incidents open:** big panel at y 44 for incidents, small panel at y 172 for failing checks.
+**State D, no incident, nothing failing, but silent checks:** big panel at y 44 in place of the hero, the two tiles stay. Not when the data is not live (6.1).
 **State C, failing checks, no incident:** small panel at y 44 for incidents (`0`), big panel at y 116 for failing checks.
 
 Big panel, 8,Y,304,120, whole surface tappable:
@@ -159,12 +160,16 @@ Small panel, 8,Y,304,64: number rel 12,4, label rel X,8 `lg`, second line rel X,
 |---|---|---|
 | Incidents | `open incidents`; from 100: `incidents` | `2 not acknowledged` or `All acknowledged`; above 50: `50 listed`; at 0: none |
 | Failing | `failing checks`; from 100: `failing` | `of 128`, plus one note: `· 1 no data`, else `· 2 validating`, else `· 3 warnings`; from 100: no note |
+| Silent | `not reporting`; from 100: `silent` | `20 other checks up` |
+
+The first row of the silent panel: `clock`, the name, `No data for 3 h 5 min · Paris-1`. The time counts from the last result (from the creation without any), not from when the server noticed. The place is the agent of the check, else its region when it has only one, else the type of the check.
 
 | Panel look | Background | Number and icon | Text |
 |---|---|---|---|
 | Incidents, one or more not acknowledged (or more than 50) | solid `down_fill` / `degraded` | white / `bg` | white / `bg` |
 | Incidents, all acknowledged | `down_tint` / `degraded_tint`, 1 px border in the tone | tone | `fg`, second lines `muted` |
 | Failing, big | tint and border as above | tone | same |
+| Silent | `warn_tint`, 1 px border `warn` | `warn` | `fg`, second lines `muted` |
 | Failing or incidents, small | `panel` | tone; `muted` at 0 | same |
 
 Widths checked: 3 digits (141) put the label at x 173 on screen, `incidents` ends at 262, the chevron starts at 284. The first row does not rotate through the others: the number says there are more.
@@ -180,8 +185,9 @@ Header: `Open incidents` or `Failing checks`, right text = the count. Vertical f
 | Acknowledged | 272,18,20,20 | `check-check` `muted`, incidents only |
 
 - Incident line: `Down · 12 min · Paris`. Declared: `Major · 25 min · declared`. Region left out when absent.
-- Check line: `Down · 12 min · http`.
-- Checks, second section: a label row h 32, `sm` `muted`, x 8: `Also worth a look · 4`, then rows with `warn` icons (`clock` in `muted` for no data). Omitted when empty.
+- Check line: `Down · 12 min · http`. Without data: `No data for 3 h 5 min · Paris-1`, as on the overview.
+- `Not reporting`: the silent checks alone, same rows. Empty: `All checks report`.
+- Checks, second section: a label row h 32, `sm` `muted`, x 8: `Also worth a look · 4`, then rows with `warn` icons. Omitted when empty.
 - Over 50: last row h 44, `sm` `muted`, centred: `10 more in SolidPing`.
 - Empty: icon `circle-check` 64 `ok` at 128,84 and `md` centred at y 160: `No open incidents` / `No failing checks`. With a second section: a 44 px row with the 20 px icon and the same text, then the section. When not live, the icon is `clock` in `muted`, never the green check.
 
@@ -190,7 +196,7 @@ Header `Incident #42` or `Check`. Scrolling column 0,44,320,196, text x 16, w 28
 
 1. Status, h 24: icon 16, word `lg` in the tone at x 44, then 8 px and `for 12 min` `md` `muted`.
 2. Name `lg` `fg`, wrap, up to 4 lines (80 characters fit in 4).
-3. Message `md` `fg`, wrap, up to 10 lines then dots. Incident: `details.failure_reason`. Check: `lastResult.output`; `Loading…` in `muted` meanwhile, `Could not load the message.` on failure. Block omitted when empty.
+3. Message `md` `fg`, wrap, up to 10 lines then dots. Incident: `details.failure_reason`. Check: `lastResult.output`; `Loading…` in `muted` meanwhile, `Could not load the message.` on failure. Block omitted when empty. Check without data: never the last message, which is about the past, but `No result, although it should run every 5 min. The service itself may be fine.`, then, when the check has one agent, `Its agent Paris-1 is offline.`, `… was revoked.` or `Its agent was deleted.`
 4. 1 px `line` separator.
 5. Rows h 28: label `sm` `muted` 16,w 112; value `md` `fg` x 132, w 172, dots (`Regions` wraps). Absent values: row omitted. 16 px of empty space at the end.
 
@@ -427,7 +433,7 @@ Organization `acme`, 128 checks unless stated.
 3. `overview-incident-acked`: 1 open, acknowledged, `Checkout API`, Degraded, 3 h 5 min; 1 failing.
 4. `overview-extreme`: 128 incidents, 1204 failing (`1k+`) of 3000.
 5. `overview-failing`: 0 incidents, 88 failing of 3000, 12 no data, first an 80-character name.
-6. `overview-nodata`: 0 incidents, 0 failing, 12 no data, 116 up.
+6. `overview-no-data`: 0 incidents, 0 failing, 1 no data, 20 up. `overview-no-data-many`: 12 no data, 116 up. `check-no-data`, `checks-no-data`: what a tap on each opens.
 7. `overview-offline-clear`: No Wi-Fi, 12 min old, was all clear.
 8. `overview-offline-incident`: No server, 4 min old, 3 incidents, 12 failing.
 9. `incidents-list`: 60 open, in this order: down, SLO burn, degraded (acknowledged), declared minor `Slow checkout for some customers` (acknowledged).
