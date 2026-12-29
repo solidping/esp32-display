@@ -275,8 +275,10 @@ def main():
         steps(console, Api())
     except SystemExit:
         picture(console, "failed")
+        log = json.dumps(console.status()) + "\n" + console.log()
+        print(log)
         with open(os.path.join(SCREENS, "failed.txt"), "w") as file:
-            file.write(json.dumps(console.status()) + "\n" + console.log())
+            file.write(log)
         raise
 
 
@@ -373,9 +375,11 @@ def steps(console, api):
     display.tap(20, 20)
     time.sleep(16)  # just touched, the display shows a banner instead of the whole alert
 
-    # A new incident, seen without asking.
+    # A new incident, seen without asking. The checks of the server open and resolve incidents of their own: count again.
+    until("agrees with the server", lambda: display.status()["openIncidents"] == api.open_incidents(), 30)
+    incidents = api.open_incidents()
     incident = api.call("POST", "/orgs/test/incidents", {"title": "Payments refused", "severity": "critical"})
-    until("shows a new incident", lambda: display.status()["openIncidents"] == incidents + 1, 5)
+    until("shows a new incident", lambda: display.status()["openIncidents"] > incidents, 5)
     until("plays the sound", lambda: "red sound at 50%" in display.log(), 5)
     until("raises the brightness", lambda: "brightness 100%" in display.log(), 5)
     time.sleep(1)
@@ -383,7 +387,7 @@ def steps(console, api):
     display.tap(80, 210)
     check("dismisses the alert", picture(display, "13-dismissed") != alert)
     api.call("POST", f"/orgs/test/incidents/{incident['uid']}/resolve", {})
-    until("forgets a resolved incident", lambda: display.status()["openIncidents"] == incidents, 5)
+    until("forgets a resolved incident", lambda: display.status()["openIncidents"] == api.open_incidents(), 5)
 
     updates(console)
 
