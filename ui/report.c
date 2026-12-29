@@ -23,6 +23,7 @@ static const char *const NAMES[PAGES] = {
     [PAGE_SETTINGS] = "settings",
     [PAGE_SOUND] = "sound",
     [PAGE_BRIGHTNESS] = "brightness",
+    [PAGE_LANGUAGE] = "language",
     [PAGE_WIFI] = "wifi",
     [PAGE_SOLIDPING] = "solidping",
     [PAGE_SIGN_OUT] = "sign-out",
@@ -30,6 +31,7 @@ static const char *const NAMES[PAGES] = {
     [PAGE_ABOUT] = "about",
     [PAGE_ACCESS_LOST] = "access-lost",
     [PAGE_NETWORKS] = "networks",
+    [PAGE_SETUP_LANGUAGE] = "setup-language",
     [PAGE_NETWORK_NAME] = "network-name",
     [PAGE_JOINING] = "joining",
     [PAGE_SERVER] = "server",
@@ -138,11 +140,11 @@ static void on_reason(lv_event_t *event)
 
 void page_report(lv_obj_t *root)
 {
-    static const char *const REASONS[REPORT_REASONS] = {
-        [REPORT_LOOKS_WRONG] = "Looks wrong",
-        [REPORT_WRONG_DATA] = "Wrong data",
-        [REPORT_NOT_RESPONDING] = "Not responding",
-        [REPORT_OTHER] = "Other",
+    static const text_id_t REASONS[REPORT_REASONS] = {
+        [REPORT_LOOKS_WRONG] = T_LOOKS_WRONG,
+        [REPORT_WRONG_DATA] = T_WRONG_DATA,
+        [REPORT_NOT_RESPONDING] = T_NOT_RESPONDING,
+        [REPORT_OTHER] = T_OTHER,
     };
     static const lv_image_dsc_t half = {
         .header = {.magic = LV_IMAGE_HEADER_MAGIC, .cf = LV_COLOR_FORMAT_RGB565, .w = WIDTH / 2, .h = HEIGHT / 2,
@@ -150,16 +152,16 @@ void page_report(lv_obj_t *root)
         .data_size = sizeof(s_half),
         .data = (const uint8_t *)s_half,
     };
-    header(root, "Report a problem");
+    header(root, tr(T_REPORT));
     lv_image_cache_drop(&half); // its pixels change from one report to the next
     lv_obj_t *image = lv_image_create(root);
     lv_image_set_src(image, &half);
     lv_obj_set_pos(image, 8, 48);
     lv_obj_set_style_outline_width(image, 1, 0);
     lv_obj_set_style_outline_color(image, lv_color_hex(C_LINE), 0);
-    paragraph(root, 8, 176, 160, 3, &font_sm, C_MUTED, "Sends this picture, the status and the log.");
+    paragraph(root, 8, 176, 160, 3, &font_sm, C_MUTED, tr(T_REPORT_TEXT));
     for (int i = 0; i < REPORT_REASONS; i++) {
-        button(root, 176, 48 + 47 * i, 136, 44, BUTTON_PLAIN, REASONS[i], on_reason, (void *)(intptr_t)i);
+        button(root, 176, 48 + 47 * i, 136, 44, BUTTON_PLAIN, tr(REASONS[i]), on_reason, (void *)(intptr_t)i);
     }
 }
 
@@ -168,23 +170,23 @@ void page_report_sent(lv_obj_t *root)
     const store_t *store = plat_store();
     switch (store->report) {
     case STEP_DONE:
-        message(root, ICON_CIRCLE_CHECK, "Report sent", "Thank you.");
+        message(root, ICON_CIRCLE_CHECK, tr(T_REPORT_SENT), tr(T_THANK_YOU));
         break;
     case STEP_NO_ANSWER:
-        message(root, ICON_CLOUD_OFF, "Not sent yet", "The display sends it when the server answers again.");
+        message(root, ICON_CLOUD_OFF, tr(T_NOT_SENT_YET), tr(T_NOT_SENT_YET_TEXT));
         break;
     case STEP_REFUSED:
         if (store->report_status == 404) {
-            message(root, ICON_CIRCLE_X, "Not available", "This SolidPing server does not take reports.");
+            message(root, ICON_CIRCLE_X, tr(T_NOT_AVAILABLE), tr(T_NO_REPORTS_TEXT));
         } else if (store->report_status == 429 || store->report_status == 413) {
-            message(root, ICON_CIRCLE_X, "Not sent", "The server takes no more reports for now. Try again later.");
+            message(root, ICON_CIRCLE_X, tr(T_NOT_SENT), tr(T_TOO_MANY_REPORTS_TEXT));
         } else {
-            message(root, ICON_CIRCLE_X, "Not sent", "The server refused the report.");
+            message(root, ICON_CIRCLE_X, tr(T_NOT_SENT), tr(T_REPORT_REFUSED_TEXT));
         }
         break;
     default:
-        message(root, NULL, "Sending the report", "");
+        message(root, NULL, tr(T_REPORT_SENDING), "");
         break;
     }
-    message_buttons(root, NULL, NULL, "Close", on_back);
+    message_buttons(root, NULL, NULL, tr(T_CLOSE), on_back);
 }

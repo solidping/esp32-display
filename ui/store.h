@@ -165,6 +165,8 @@ typedef struct {
     uint8_t volume;              // 10 to 100
     uint8_t brightness;          // 5 to 100
     uint8_t brightness_incident; // while an incident is open
+    uint8_t language;            // language_t
+    // New fields go at the end: a display keeps what an older firmware saved.
 } prefs_t;
 
 #define PREFS_DEFAULT {.sound = true, .volume = 50, .brightness = 40, .brightness_incident = 100}

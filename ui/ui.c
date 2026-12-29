@@ -34,6 +34,7 @@ static const page_info_t PAGE[PAGES] = {
     [PAGE_SETTINGS] = {page_settings, true},
     [PAGE_SOUND] = {page_sound, false},
     [PAGE_BRIGHTNESS] = {page_brightness, false},
+    [PAGE_LANGUAGE] = {page_language, false},
     [PAGE_WIFI] = {page_wifi, true},
     [PAGE_SOLIDPING] = {page_solidping, true},
     [PAGE_SIGN_OUT] = {page_sign_out, false},
@@ -44,6 +45,7 @@ static const page_info_t PAGE[PAGES] = {
     [PAGE_INSTALLING] = {page_installing, true},
     [PAGE_ACCESS_LOST] = {page_access_lost, false},
     [PAGE_NETWORKS] = {page_networks, true},
+    [PAGE_SETUP_LANGUAGE] = {page_language, false},
     [PAGE_NETWORK_NAME] = {page_network_name, false},
     [PAGE_PASSWORD] = {page_password, false},
     [PAGE_JOINING] = {page_joining, true},
@@ -213,7 +215,7 @@ lv_obj_t *header(lv_obj_t *root, const char *title)
     if (ui_has_back()) {
         icon(root, 14, 10, C_FG, ICON_CHEVRON_LEFT);
         hit_area(root, 0, 0, 56, HEADER, on_back, NULL);
-        return text(root, 44, 8, 196, 24, &font_lg, C_FG, title);
+        return text(root, 44, 8, 216, 24, &font_lg, C_FG, title);
     }
     return text(root, 16, 8, 224, 24, &font_lg, C_FG, title);
 }
@@ -263,7 +265,7 @@ void stale_strip(lv_obj_t *root)
     icon(strip, 12, 4, C_WARN, plat_store()->online ? ICON_CLOUD_OFF : ICON_WIFI_OFF);
     char age[24];
     char value[64];
-    snprintf(value, sizeof(value), "Not live · data is %s old", ui_age(age, sizeof(age)));
+    snprintf(value, sizeof(value), tr(T_DATA_OLD), ui_age(age, sizeof(age)));
     text(strip, 40, 0, 264, 28, &font_sm, C_WARN, value);
 }
 
@@ -341,7 +343,7 @@ static void route(const store_t *store)
         ui_home(PAGE_ACCESS_LOST);
     } else if (page == PAGE_BOOT) {
         if (store->ssid[0] == '\0') {
-            ui_home(PAGE_NETWORKS);
+            ui_home(PAGE_SETUP_LANGUAGE);
         } else if (store->signed_in && store->loaded) {
             ui_home(PAGE_OVERVIEW);
         } else if (!store->signed_in && store->online) {
@@ -525,6 +527,10 @@ void ui_restart(void)
 void ui_init(const prefs_t *prefs)
 {
     ui_prefs = *prefs;
+    if (ui_prefs.language >= LANGUAGES) { // saved by a newer firmware
+        ui_prefs.language = LANG_ENGLISH;
+    }
+    lang_set(ui_prefs.language);
     lv_obj_t *screen = lv_screen_active();
     set_fill(screen, C_BG);
     lv_obj_set_scrollable(screen, false);

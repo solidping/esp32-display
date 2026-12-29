@@ -11,7 +11,7 @@ LUCIDE="$WORK/node_modules/lucide-static/font"
 # Latin-1, a little punctuation, Latin Extended-A.
 text_font() { # name, size, weight, more options
 	"$WORK/node_modules/.bin/lv_font_conv" --bpp 4 --size "$2" --no-compress --format lvgl --lv-include lvgl.h --lv-font-name "$1" \
-		--font "$INTER/inter-latin-$3-normal.woff" -r 0x20-0x7e,0xa0-0xff,0x2013,0x2014,0x2018,0x2019,0x201c,0x201d,0x2022,0x2026,0x20ac \
+		--font "$INTER/inter-latin-$3-normal.woff" -r 0x20-0x7e,0xa0-0xff,0x2013,0x2014,0x2018,0x2019,0x201c-0x201e,0x2022,0x2026,0x20ac \
 		--font "$INTER/inter-latin-ext-$3-normal.woff" -r 0x100-0x17f ${4:-} ${5:-} -o "ui/fonts/$1.c"
 }
 text_font font_xl 28 600
@@ -23,7 +23,7 @@ text_font font_sm 14 500
 
 SMALL="circle-x circle-check triangle-alert circle-alert circle-dashed clock flame megaphone check-check bell-ring wifi-off
 cloud-off key-round eye eye-off volume-2 volume-x sun settings info server chevron-left chevron-right x
-refresh-cw wifi wifi-high wifi-low wifi-zero lock arrow-big-up delete log-out"
+refresh-cw wifi wifi-high wifi-low wifi-zero lock arrow-big-up delete log-out languages check"
 LARGE="circle-check circle-dashed clock wifi-off cloud-off key-round circle-x log-out refresh-cw"
 cat >"$WORK/icons.cjs" <<'JS'
 const { writeFileSync } = require("node:fs");

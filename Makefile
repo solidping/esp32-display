@@ -54,7 +54,7 @@ screens: build-host/sim
 test-unit:
 	mkdir -p build-host
 	cc -g -Wall -Werror -Wno-deprecated-declarations -fsanitize=address,undefined -D_GNU_SOURCE -Iui -Imain -Icomponents/cjson -o build-host/unit test/unit.c \
-		ui/text.c ui/ring.c main/chime.c main/form.c main/parse.c main/url.c components/cjson/cJSON.c -lm
+		ui/text.c ui/lang.c ui/ring.c main/chime.c main/form.c main/parse.c main/url.c components/cjson/cJSON.c -lm
 	build-host/unit
 
 # Needs the SolidPing server of this version in Docker, or one that already runs in test mode on port 4000.

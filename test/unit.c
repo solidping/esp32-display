@@ -7,6 +7,7 @@
 #include "cJSON.h"
 #include "chime.h"
 #include "form.h"
+#include "lang.h"
 #include "parse.h"
 #include "ring.h"
 #include "text.h"
@@ -26,6 +27,68 @@ static void test_text(void)
     assert(strcmp(text_count(out, sizeof(out), 999), "999") == 0);
     assert(strcmp(text_count(out, sizeof(out), 1204), "1k+") == 0);
     assert(strcmp(text_count(out, sizeof(out), 50000), "9k+") == 0);
+}
+
+// The formats of a text, in order: "%s%d". Those of each form of a plural must be the same.
+static void formats(char *out, const char *text)
+{
+    for (; *text != '\0'; text++) {
+        if (*text == '%') {
+            *out++ = *text++;
+            *out++ = *text;
+        }
+    }
+    *out = '\0';
+}
+
+static void test_languages(void)
+{
+    char out[300], english[30], other[30], form[100];
+    for (text_id_t id = 0; id < TEXTS; id++) {
+        for (int language = 0; language < LANGUAGES; language++) {
+            lang_set(LANG_ENGLISH);
+            formats(english, tr(id));
+            bool counted = strchr(tr(id), '|') != NULL;
+            lang_set(language);
+            const char *text = tr(id);
+            text_clean(out, sizeof(out), text);
+            if (strcmp(out, text) != 0) {
+                printf("%s: a character that the fonts do not have, or a space too many: %s\n", lang_name(language), text);
+                abort();
+            }
+            formats(other, text);
+            if (strchr(text, '|') == NULL && !counted && strcmp(english, other) != 0) {
+                printf("%s: not the formats of the English text: %s\n", lang_name(language), text);
+                abort();
+            }
+            // A plural has at most one number, whatever its forms.
+            for (const char *start = text; (counted || strchr(text, '|') != NULL) && start != NULL;) {
+                snprintf(form, sizeof(form), "%.*s", (int)strcspn(start, "|"), start);
+                formats(other, form);
+                assert(strlen(form) < 64 && (other[0] == '\0' || strcmp(other, "%d") == 0));
+                start = strchr(start, '|') != NULL ? strchr(start, '|') + 1 : NULL;
+            }
+        }
+    }
+
+    lang_set(LANG_ENGLISH);
+    assert(strcmp(tr_count(out, sizeof(out), T_N_CHECKS, 0), "0 checks") == 0);
+    assert(strcmp(tr_count(out, sizeof(out), T_N_CHECKS, 1), "1 check") == 0);
+    assert(strcmp(tr_count(out, sizeof(out), T_NEW_INCIDENTS, 1), "New incident") == 0);
+    lang_set(LANG_FRENCH);
+    assert(strcmp(tr_count(out, sizeof(out), T_N_CHECKS, 0), "0 sonde") == 0);
+    assert(strcmp(text_duration(out, sizeof(out), 52 * 3600), "2 j 4 h") == 0);
+    lang_set(LANG_POLISH);
+    static const struct {
+        int count;
+        const char *text;
+    } polish[] = {{1, "1 kontrola"},   {3, "3 kontrole"},   {5, "5 kontroli"},    {12, "12 kontroli"},
+                  {21, "21 kontroli"}, {22, "22 kontrole"}, {112, "112 kontroli"}, {0, "0 kontroli"}};
+    for (size_t i = 0; i < sizeof(polish) / sizeof(polish[0]); i++) {
+        assert(strcmp(tr_count(out, sizeof(out), T_N_CHECKS, polish[i].count), polish[i].text) == 0);
+    }
+    lang_set(LANGUAGES); // saved by a newer firmware
+    assert(strcmp(tr(T_NETWORK), "Network") == 0);
 }
 
 static void set_incidents(board_t *board, int count, const int *numbers)
@@ -211,6 +274,7 @@ int main(void)
     test_form();
     test_chime();
     test_text();
+    test_languages();
     test_ring();
     test_parse();
     test_url();

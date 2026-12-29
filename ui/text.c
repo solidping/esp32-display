@@ -4,6 +4,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "lang.h"
+
 // Reads one UTF-8 character. A broken one counts as one unknown character per byte.
 static uint32_t next(const unsigned char **in)
 {
@@ -28,7 +30,7 @@ static uint32_t next(const unsigned char **in)
 static bool has_glyph(uint32_t code)
 {
     return (code >= 0x20 && code <= 0x7e) || (code >= 0xa0 && code <= 0x17f) || code == 0x2013 || code == 0x2014 ||
-           code == 0x2018 || code == 0x2019 || code == 0x201c || code == 0x201d || code == 0x2022 || code == 0x2026 ||
+           code == 0x2018 || code == 0x2019 || code == 0x201c || code == 0x201d || code == 0x201e || code == 0x2022 || code == 0x2026 ||
            code == 0x20ac;
 }
 
@@ -84,9 +86,9 @@ char *text_duration(char *out, size_t size, int64_t seconds)
     } else if (days < 1) {
         minutes % 60 ? snprintf(out, size, "%d h %d min", hours, minutes % 60) : snprintf(out, size, "%d h", hours);
     } else if (days < 14 && hours % 24 != 0) {
-        snprintf(out, size, "%d d %d h", days, hours % 24);
+        snprintf(out, size, tr(T_DAYS_HOURS), days, hours % 24);
     } else {
-        snprintf(out, size, "%d d", days);
+        snprintf(out, size, tr(T_DAYS), days);
     }
     return out;
 }

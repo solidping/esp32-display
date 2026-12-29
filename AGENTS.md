@@ -23,6 +23,7 @@ Firmware (C, ESP-IDF, LVGL) of a status display for SolidPing (`../solidping`). 
 - Fonts hold a limited set of characters: `scripts/fonts.sh` makes them.
 - Renovate reads the `# renovate:` comments of the `Makefile`: keep each one right above its version. Its ESP-IDF and LVGL PRs are never
   merged automatically: try them on a real display first.
+- Every text of the interface is in `ui/strings.def`, in every language. The number of a language is saved: a new one goes at the end of `language_t`.
 - Never name a real company: use `acme`. PR titles are conventional commits.
 
 ## Commands

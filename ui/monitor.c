@@ -40,30 +40,33 @@ static void incident_line(char *out, size_t size, const incident_t *incident)
 {
     char since[24];
     bool declared = incident->kind >= KIND_CRITICAL;
-    const char *where = declared ? "declared" : incident->region;
-    snprintf(out, size, "%s · %s%s%s", incident_look(incident)->word, ui_since(since, sizeof(since), incident->started),
+    const char *where = declared ? tr(T_DECLARED) : incident->region;
+    snprintf(out, size, "%s · %s%s%s", tr(incident_look(incident)->word), ui_since(since, sizeof(since), incident->started),
              where[0] != '\0' ? " · " : "", where);
 }
 
 static void check_line(char *out, size_t size, const check_t *check)
 {
     char since[24];
-    snprintf(out, size, "%s%s%s · %s", check_look(check->status)->word, check->since != 0 ? " · " : "",
+    snprintf(out, size, "%s%s%s · %s", tr(check_look(check->status)->word), check->since != 0 ? " · " : "",
              check->since != 0 ? ui_since(since, sizeof(since), check->since) : "", check->type);
 }
 
 // The first of the statuses that are neither up nor failing: "· 3 warnings". Empty without any.
 static void note(char *out, size_t size, const board_t *board, bool with_no_data)
 {
+    char value[32];
     out[0] = '\0';
     if (with_no_data && board->checks[CHECK_NO_DATA] > 0) {
-        snprintf(out, size, " · %d no data", board->checks[CHECK_NO_DATA]);
+        tr_count(value, sizeof(value), T_N_NO_DATA, board->checks[CHECK_NO_DATA]);
     } else if (board->checks[CHECK_VALIDATING] > 0) {
-        snprintf(out, size, " · %d validating", board->checks[CHECK_VALIDATING]);
+        tr_count(value, sizeof(value), T_N_VALIDATING, board->checks[CHECK_VALIDATING]);
     } else if (board->checks[CHECK_WARNING] > 0) {
-        int count = board->checks[CHECK_WARNING];
-        snprintf(out, size, " · %d warning%s", count, count == 1 ? "" : "s");
+        tr_count(value, sizeof(value), T_N_WARNINGS, board->checks[CHECK_WARNING]);
+    } else {
+        return;
     }
+    snprintf(out, size, " · %s", value);
 }
 
 // Overview
@@ -75,14 +78,14 @@ static void top_bar(lv_obj_t *root, const store_t *store, bool stale)
     if (stale) {
         set_fill(box(root, 0, 0, 320, HEADER), C_WARN_TINT);
         icon(root, 12, 10, C_WARN, store->online ? ICON_CLOUD_OFF : ICON_WIFI_OFF);
-        snprintf(value, sizeof(value), "%s · %s old", store->online ? "No server" : "No Wi-Fi", ui_age(age, sizeof(age)));
+        snprintf(value, sizeof(value), tr(T_CAUSE_OLD), tr(store->online ? T_NO_SERVER : T_NO_WIFI), ui_age(age, sizeof(age)));
         text(root, 40, 11, 196, 18, &font_sm, C_WARN, value);
     } else {
-        static const char *const words[] = {"Reconnecting", "Live", "Every 30 s"};
+        static const text_id_t words[] = {T_RECONNECTING, T_LIVE, T_EVERY_30_S};
         static const uint32_t dots[] = {C_WARN, C_OK, C_MUTED};
         lv_obj_t *dot = panel(root, 12, 16, 8, 8, dots[store->link]);
         lv_obj_set_style_radius(dot, LV_RADIUS_CIRCLE, 0);
-        snprintf(value, sizeof(value), "%s · %s", words[store->link], store->org_name);
+        snprintf(value, sizeof(value), "%s · %s", tr(words[store->link]), store->org_name);
         text(root, 26, 11, 210, 18, &font_sm, store->link == LINK_DOWN ? C_WARN : C_MUTED, value);
         if (!ui_prefs.sound) {
             icon(root, 244, 10, C_MUTED, ICON_VOLUME_X);
@@ -94,23 +97,29 @@ static void top_bar(lv_obj_t *root, const store_t *store, bool stale)
 
 static void hero(lv_obj_t *root, const board_t *board, bool stale)
 {
-    char line[64];
-    char more[32];
+    char line[80];
+    char more[40];
     int no_data = board->checks[CHECK_NO_DATA];
     int up = board->checks[CHECK_UP];
     bool clear = false;
     const char *symbol = ICON_CLOCK;
-    const char *first = "All systems";
-    char second[32] = "operational";
+    const char *first = tr(T_CLEAR_1);
+    char second[32];
+    snprintf(second, sizeof(second), "%s", tr(T_CLEAR_2));
     note(more, sizeof(more), board, false);
-    snprintf(line, sizeof(line), "%d check%s up%s", up, up == 1 ? "" : "s", more);
+    tr_count(line, sizeof(line), T_N_CHECKS_UP, up);
+    if (text_width(&font_sm, line) + text_width(&font_sm, more) > 196) {
+        tr_count(line, sizeof(line), T_N_UP, up);
+    }
+    size_t length = strlen(line);
+    snprintf(line + length, sizeof(line) - length, "%s", more);
     if (checks_total(board) == 0) {
         symbol = ICON_CIRCLE_DASHED;
-        first = "No checks yet";
+        first = tr(T_NO_CHECKS);
         second[0] = '\0';
     } else if (no_data > 0) {
-        first = "No data from";
-        snprintf(second, sizeof(second), "%d check%s", no_data, no_data == 1 ? "" : "s");
+        first = tr(T_NO_DATA_FROM);
+        tr_count(second, sizeof(second), T_N_CHECKS, no_data);
     } else {
         clear = true;
         symbol = ICON_CIRCLE_CHECK;
@@ -119,11 +128,14 @@ static void hero(lv_obj_t *root, const board_t *board, bool stale)
     if (stale) {
         panel(root, 8, 44, 304, 120, C_PANEL);
         icon_big(root, 28, 72, C_MUTED, plat_store()->online ? ICON_CLOUD_OFF : ICON_WIFI_OFF);
-        text(root, 108, 56, 196, 34, &font_xl, C_FG, "Not live");
+        text(root, 108, 56, 196, 34, &font_xl, C_FG, tr(T_NOT_LIVE));
         char age[24];
-        char value[96];
-        snprintf(value, sizeof(value), "Last update %s ago.%s", ui_age(age, sizeof(age)),
-                 clear ? " All systems were operational." : "");
+        char value[128];
+        snprintf(value, sizeof(value), tr(T_LAST_UPDATE), ui_age(age, sizeof(age)));
+        if (clear) {
+            size_t used = strlen(value);
+            snprintf(value + used, sizeof(value) - used, " %s", tr(T_WAS_CLEAR));
+        }
         paragraph(root, 108, 96, 196, 3, &font_sm, C_MUTED, value);
         return;
     }
@@ -131,7 +143,7 @@ static void hero(lv_obj_t *root, const board_t *board, bool stale)
     icon_big(root, 28, 72, clear ? C_OK : C_MUTED, symbol);
     text(root, 108, 56, 196, 34, &font_xl, C_FG, first);
     if (second[0] == '\0') {
-        text(root, 108, 96, 196, 18, &font_sm, C_MUTED, "Add a check in SolidPing.");
+        text(root, 108, 96, 196, 18, &font_sm, C_MUTED, tr(T_ADD_A_CHECK));
         return;
     }
     text(root, 108, 90, 196, 34, &font_xl, C_FG, second);
@@ -155,15 +167,17 @@ static void tile(lv_obj_t *root, int x, const char *label, page_t page, bool sta
     lv_obj_t *obj = link_panel(root, x, 172, 148, 64, C_PANEL, page);
     text(obj, 12, 6, 100, 34, &font_xl, stale ? C_MUTED : C_FG, stale ? "–" : "0");
     icon(obj, 120, 12, C_MUTED, ICON_CHEVRON_RIGHT);
-    text(obj, 12, 40, 124, 18, &font_sm, C_MUTED, label);
+    text(obj, 12, 40, 132, 18, &font_sm, C_MUTED, label);
 }
 
 // What a panel says, whatever its size.
 typedef struct {
     page_t page;
     int count;
-    const char *label;
+    char label[40];
+    char short_label[32]; // when the other one does not fit
     char second[64];
+    char more[40]; // after second, when there is room
     const look_t *look;
     bool solid;
     // The first row of its list, shown by a big panel.
@@ -180,8 +194,12 @@ static void number_and_label(lv_obj_t *obj, const summary_t *summary, int y, int
     text(obj, 12, y, 0, 56, &font_num, number, count);
     int x = 12 + text_width(&font_num, count) + 12;
     bool alone = summary->second[0] == '\0';
-    text(obj, x, alone ? y + 16 : y + 4, 0, 24, &font_lg, color, summary->label);
-    text(obj, x, y + 30, LV_MAX(272 - x, 40), 18, &font_sm, quiet, summary->second);
+    bool fits = summary->count < 100 && x + text_width(&font_lg, summary->label) <= 272;
+    text(obj, x, alone ? y + 16 : y + 4, 0, 24, &font_lg, color, fits ? summary->label : summary->short_label);
+    char second[128];
+    snprintf(second, sizeof(second), "%s%s", summary->second, summary->more);
+    bool room = x + text_width(&font_sm, second) <= 272;
+    text(obj, x, y + 30, LV_MAX(272 - x, 40), 18, &font_sm, quiet, room ? second : summary->second);
     icon(obj, 276, icon_y, quiet, ICON_CHEVRON_RIGHT);
 }
 
@@ -223,21 +241,22 @@ static void incidents_summary(summary_t *out, const board_t *board, bool stale)
     *out = (summary_t){
         .page = PAGE_INCIDENTS,
         .count = total,
-        .label = total >= 100 ? "incidents" : total == 1 ? "open incident" : "open incidents",
         .look = worst_incident(board),
         .solid = waiting > 0 || cut,
     };
+    tr_count(out->label, sizeof(out->label), T_LABEL_INCIDENTS, total);
+    tr_count(out->short_label, sizeof(out->short_label), T_LABEL_INCIDENTS_SHORT, total);
     if (total == 0) {
         return;
     }
     if (stale) {
-        snprintf(out->second, sizeof(out->second), "last known");
+        snprintf(out->second, sizeof(out->second), "%s", tr(T_LAST_KNOWN));
     } else if (cut) {
-        snprintf(out->second, sizeof(out->second), "%d listed", board->incidents_count);
+        tr_count(out->second, sizeof(out->second), T_N_LISTED, board->incidents_count);
     } else if (waiting > 0) {
-        snprintf(out->second, sizeof(out->second), "%d not acknowledged", waiting);
+        tr_count(out->second, sizeof(out->second), T_N_NOT_ACKNOWLEDGED, waiting);
     } else {
-        snprintf(out->second, sizeof(out->second), total == 1 ? "Acknowledged" : "All acknowledged");
+        tr_count(out->second, sizeof(out->second), T_ALL_ACKNOWLEDGED, total);
     }
     if (board->incidents_count > 0) {
         const incident_t *first = &board->incidents[0];
@@ -256,17 +275,15 @@ static void failing_summary(summary_t *out, const board_t *board, bool stale)
     *out = (summary_t){
         .page = PAGE_CHECKS,
         .count = total,
-        .label = total >= 100 ? "failing" : total == 1 ? "failing check" : "failing checks",
         .look = check_look(board->checks[CHECK_DOWN] > 0 ? CHECK_DOWN : CHECK_DEGRADED),
     };
-    char more[32] = "";
-    if (total < 100) {
-        note(more, sizeof(more), board, true);
-    }
+    tr_count(out->label, sizeof(out->label), T_LABEL_FAILING, total);
+    tr_count(out->short_label, sizeof(out->short_label), T_LABEL_FAILING_SHORT, total);
     if (stale) {
-        snprintf(out->second, sizeof(out->second), "last known");
+        snprintf(out->second, sizeof(out->second), "%s", tr(T_LAST_KNOWN));
     } else {
-        snprintf(out->second, sizeof(out->second), "of %d%s", checks_total(board), more);
+        tr_count(out->second, sizeof(out->second), T_OF, checks_total(board));
+        note(out->more, sizeof(out->more), board, true);
     }
     if (board->failing_count > 0) {
         const check_t *first = &board->failing[0];
@@ -298,8 +315,8 @@ void page_overview(lv_obj_t *root)
         big_panel(root, 116, &checks, stale);
     } else {
         hero(root, board, stale);
-        tile(root, 8, "Open incidents", PAGE_INCIDENTS, stale);
-        tile(root, 164, "Failing checks", PAGE_CHECKS, stale);
+        tile(root, 8, tr(T_OPEN_INCIDENTS), PAGE_INCIDENTS, stale);
+        tile(root, 164, tr(T_FAILING_CHECKS), PAGE_CHECKS, stale);
     }
 }
 
@@ -338,7 +355,7 @@ static void more_row(lv_obj_t *area, int *y, int hidden)
         return;
     }
     char value[48];
-    snprintf(value, sizeof(value), "%d more in SolidPing", hidden);
+    snprintf(value, sizeof(value), tr(T_N_MORE), hidden);
     align_center(text(area, 8, *y, 304, 44, &font_sm, C_MUTED, value));
     *y += 48;
 }
@@ -360,7 +377,7 @@ static void nothing(lv_obj_t *area, const char *value)
 void page_incidents(lv_obj_t *root)
 {
     const board_t *board = &plat_store()->board;
-    list_header(root, "Open incidents", board->incidents_total);
+    list_header(root, tr(T_OPEN_INCIDENTS), board->incidents_total);
     lv_obj_t *area = scroll_area(root);
     int y = 0;
     for (int i = 0; i < board->incidents_count; i++) {
@@ -372,7 +389,7 @@ void page_incidents(lv_obj_t *root)
     }
     more_row(area, &y, board->incidents_total - board->incidents_count);
     if (board->incidents_total == 0) {
-        nothing(area, "No open incidents");
+        nothing(area, tr(T_NO_OPEN_INCIDENTS));
     }
     box(area, 0, y, 1, 4);
     stale_strip(root);
@@ -392,22 +409,22 @@ void page_checks(lv_obj_t *root)
     const board_t *board = &plat_store()->board;
     int total = failing(board);
     int others = board->checks[CHECK_VALIDATING] + board->checks[CHECK_WARNING] + board->checks[CHECK_NO_DATA];
-    list_header(root, "Failing checks", total);
+    list_header(root, tr(T_FAILING_CHECKS), total);
     lv_obj_t *area = scroll_area(root);
     int y = 0;
     check_rows(area, &y, board->failing, board->failing_count);
     more_row(area, &y, total - board->failing_count);
     if (total == 0 && others == 0) {
-        nothing(area, "No failing checks");
+        nothing(area, tr(T_NO_FAILING_CHECKS));
     } else if (total == 0) {
         bool stale = ui_stale();
         icon(area, 20, y + 12, stale ? C_MUTED : C_OK, stale ? ICON_CLOCK : ICON_CIRCLE_CHECK);
-        text(area, 52, y, 248, 44, &font_md, C_FG, "No failing checks");
+        text(area, 52, y, 248, 44, &font_md, C_FG, tr(T_NO_FAILING_CHECKS));
         y += 44;
     }
     if (others > 0) {
         char value[48];
-        snprintf(value, sizeof(value), "Also worth a look · %d", others);
+        snprintf(value, sizeof(value), tr(T_WORTH_A_LOOK), others);
         text(area, 16, y, 288, 32, &font_sm, C_MUTED, value);
         y += 32;
         check_rows(area, &y, board->others, board->others_count);
@@ -459,7 +476,7 @@ static void ago_field(lv_obj_t *area, int *y, const char *label, int64_t time)
     }
     char since[24];
     char value[32];
-    snprintf(value, sizeof(value), "%s ago", ui_since(since, sizeof(since), time));
+    snprintf(value, sizeof(value), tr(T_AGO), ui_since(since, sizeof(since), time));
     field(area, y, label, value, 1);
 }
 
@@ -487,32 +504,32 @@ void page_incident(lv_obj_t *root)
 
     char value[64];
     char since[24];
-    snprintf(value, sizeof(value), "Incident #%d", incident.number);
+    snprintf(value, sizeof(value), tr(T_INCIDENT_N), incident.number);
     header(root, value);
     lv_obj_t *area = scroll_area(root);
     int y = 8;
     if (resolved != 0) {
-        snprintf(value, sizeof(value), "after %s", text_duration(since, sizeof(since), resolved - incident.started));
-        status_block(area, &y, C_OK, ICON_CIRCLE_CHECK, "Resolved", value);
+        snprintf(value, sizeof(value), tr(T_AFTER), text_duration(since, sizeof(since), resolved - incident.started));
+        status_block(area, &y, C_OK, ICON_CIRCLE_CHECK, tr(T_RESOLVED), value);
     } else {
         const look_t *look = incident_look(&incident);
-        snprintf(value, sizeof(value), "for %s", ui_since(since, sizeof(since), incident.started));
-        status_block(area, &y, look->color, look->icon, look->word, value);
+        snprintf(value, sizeof(value), tr(T_FOR), ui_since(since, sizeof(since), incident.started));
+        status_block(area, &y, look->color, look->icon, tr(look->word), value);
     }
     text_block(area, &y, 4, &font_lg, C_FG, incident.name);
     text_block(area, &y, 10, &font_md, C_FG, incident.reason);
     separator(area, &y);
-    ago_field(area, &y, "Started", incident.started);
+    ago_field(area, &y, tr(T_STARTED), incident.started);
     if (incident.acknowledged != 0) {
-        ago_field(area, &y, "Acknowledged", incident.acknowledged);
+        ago_field(area, &y, tr(T_ACKNOWLEDGED), incident.acknowledged);
     } else if (resolved == 0) {
-        field(area, &y, "Acknowledged", "Not yet", 1);
+        field(area, &y, tr(T_ACKNOWLEDGED), tr(T_NOT_YET), 1);
     }
-    ago_field(area, &y, "Escalated", incident.escalated);
+    ago_field(area, &y, tr(T_ESCALATED), incident.escalated);
     snprintf(value, sizeof(value), "%d", incident.failures);
-    field(area, &y, "Failures", incident.failures > 0 ? value : "", 1);
-    field(area, &y, "Region", incident.region, 1);
-    field(area, &y, "Source", incident.kind >= KIND_CRITICAL ? "Declared by a person" : "", 1);
+    field(area, &y, tr(T_FAILURES), incident.failures > 0 ? value : "", 1);
+    field(area, &y, tr(T_REGION), incident.region, 1);
+    field(area, &y, tr(T_SOURCE), incident.kind >= KIND_CRITICAL ? tr(T_BY_A_PERSON) : "", 1);
     box(area, 0, y, 1, 16);
     stale_strip(root);
 }
@@ -543,6 +560,21 @@ static void format_period(char *out, size_t size, int seconds)
     }
 }
 
+// The server says it in English. A word that is not known here stays as it is.
+static const char *result_word(const char *result)
+{
+    static const struct {
+        const char *result;
+        text_id_t word;
+    } words[] = {{"Up", T_UP}, {"Warning", T_WARNING}, {"Down", T_DOWN}, {"Timeout", T_TIMEOUT}, {"Error", T_ERROR}};
+    for (size_t i = 0; i < sizeof(words) / sizeof(words[0]); i++) {
+        if (strcmp(result, words[i].result) == 0) {
+            return tr(words[i].word);
+        }
+    }
+    return result;
+}
+
 void page_check(lv_obj_t *root)
 {
     static check_t check; // until the details are there
@@ -561,41 +593,41 @@ void page_check(lv_obj_t *root)
 
     char value[64];
     char since[24];
-    header(root, "Check");
+    header(root, tr(T_CHECK));
     lv_obj_t *area = scroll_area(root);
     int y = 8;
     const look_t *look = check_look(check.status);
-    snprintf(value, sizeof(value), "for %s", ui_since(since, sizeof(since), check.since));
-    status_block(area, &y, look->color, look->icon, look->word, check.since != 0 ? value : "");
+    snprintf(value, sizeof(value), tr(T_FOR), ui_since(since, sizeof(since), check.since));
+    status_block(area, &y, look->color, look->icon, tr(look->word), check.since != 0 ? value : "");
     text_block(area, &y, 4, &font_lg, C_FG, check.name);
     if (ready) {
         text_block(area, &y, 10, &font_md, C_FG, details->message);
     } else {
-        static const char *const words[] = {
-            [DETAILS_LOADING] = "Loading…",
-            [DETAILS_READY] = "Loading…", // of the previous page
-            [DETAILS_FAILED] = "Could not load the message.",
-            [DETAILS_GONE] = "This check no longer exists.",
+        static const text_id_t words[] = {
+            [DETAILS_LOADING] = T_LOADING,
+            [DETAILS_READY] = T_LOADING, // of the previous page
+            [DETAILS_FAILED] = T_MESSAGE_FAILED,
+            [DETAILS_GONE] = T_CHECK_GONE,
         };
-        text_block(area, &y, 1, &font_md, C_MUTED, words[details->state]);
+        text_block(area, &y, 1, &font_md, C_MUTED, tr(words[details->state]));
     }
     separator(area, &y);
     if (ready) {
-        ago_field(area, &y, "Last checked", details->checked);
-        field(area, &y, "Last result", details->result, 1);
+        ago_field(area, &y, tr(T_LAST_CHECKED), details->checked);
+        field(area, &y, tr(T_LAST_RESULT), result_word(details->result), 1);
         if (details->duration_ms >= 1000) {
-            snprintf(value, sizeof(value), "%d.%d s", details->duration_ms / 1000, details->duration_ms % 1000 / 100);
+            snprintf(value, sizeof(value), tr(T_SECONDS), details->duration_ms / 1000, details->duration_ms % 1000 / 100);
         } else {
             snprintf(value, sizeof(value), "%d ms", details->duration_ms);
         }
-        field(area, &y, "Response time", details->duration_ms >= 0 ? value : "", 1);
-        field(area, &y, "Target", details->target, 1);
+        field(area, &y, tr(T_RESPONSE_TIME), details->duration_ms >= 0 ? value : "", 1);
+        field(area, &y, tr(T_TARGET), details->target, 1);
     }
-    field(area, &y, "Type", check.type, 1);
+    field(area, &y, tr(T_TYPE), check.type, 1);
     if (ready) {
         format_period(value, sizeof(value), details->period_s);
-        field(area, &y, "Every", value, 1);
-        field(area, &y, "Regions", details->regions, 4);
+        field(area, &y, tr(T_EVERY), value, 1);
+        field(area, &y, tr(T_REGIONS), details->regions, 4);
     }
     box(area, 0, y, 1, 16);
     stale_strip(root);

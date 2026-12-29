@@ -14,11 +14,11 @@
 ```
 Overview ─ tap incidents panel ─> Open incidents ─ tap row ─> Incident #42
          ─ tap failing panel ───> Failing checks ─ tap row ─> Check
-         ─ tap gear ────────────> Settings ─> Sound | Brightness | Wi-Fi | SolidPing | Updates | About
+         ─ tap gear ────────────> Settings ─> Sound | Brightness | Language | Wi-Fi | SolidPing | Updates | About
 Alert (over anything) ─ Details ─> Incident #43     (back from there: Overview)
                       ─ View all > Open incidents   (back from there: Overview)
 Two fingers for 2 s (from almost anywhere) ─> Report a problem ─ reason ─> what became of it ─> back where it was
-Setup: Choose a network > Password > Connecting > Server > Approve access > Overview
+Setup: Language > Choose a network > Password > Connecting > Server > Approve access > Overview
 ```
 
 - Back: chevron at top left, hit area 0,0,56,44. It returns one level. No swipe gesture.
@@ -62,7 +62,7 @@ From the dashboard's `.dark` block. Use the **Code** column: these values lose n
 | `md` | 16 Medium | 20 | Body, row names, buttons |
 | `sm` | 14 Medium | 18 | Secondary lines. Nothing smaller |
 
-Extra glyphs: `· … – “ ” • €`. Set the 20 px icon font as fallback of `lg` (needed by the keyboard). In user data, drop emoji and variation selectors and replace any other missing glyph with `?`.
+Extra glyphs: `· … – “ ” „ • €`, and the accented letters of Latin languages. Set the 20 px icon font as fallback of `lg` (needed by the keyboard). In user data, drop emoji and variation selectors and replace any other missing glyph with `?`.
 
 ### Shape
 Screen margin 8, gap between cards 4 (lists) or 8 (overview), card padding 12. Radius: cards and buttons 8, keys and fields 6. Pressed: background `input`, on solid blocks 80% opacity. Panels have no border unless stated.
@@ -84,6 +84,7 @@ Two sizes: **20** (all) and **64** (`circle-check circle-dashed clock wifi-off c
 | Back, open, close | `chevron-left`, `chevron-right`, `x` | Rescan | `refresh-cw` |
 | Wi-Fi strength | `wifi` ≥ -60 dBm, `wifi-high` ≥ -70, `wifi-low` ≥ -80, `wifi-zero` | Protected | `lock` |
 | Shift, erase | `arrow-big-up`, `delete` | Sign out | `log-out` |
+| Language | `languages` | The current one | `check` |
 
 ## 4. Shared rules
 **Tone.** Red: incident of kind `check`, or severity critical/major; check `down`. Orange: kind `degraded` or `slo_burn`, or severity minor; check `degraded`. A group takes its worst tone.
@@ -102,7 +103,14 @@ Two sizes: **20** (all) and **64** (`circle-check circle-dashed clock wifi-off c
 
 **Truncation:** `LV_LABEL_LONG_MODE_DOTS` with a fixed height of one line, unless "wrap" is written.
 
-**Header** (all screens but the overview, alert and messages): 0,0,320,40. Back icon 14,10,20,20. Title `lg` `fg` 44,8,196,24. Optional right text `lg` `muted`, right edge at 312. Content starts at y 44 and is 196 high.
+**Header** (all screens but the overview, alert and messages): 0,0,320,40. Back icon 14,10,20,20. Title `lg` `fg` 44,8,216,24. Optional right text `lg` `muted`, right edge at 312. Content starts at y 44 and is 196 high.
+
+**Languages.** English, French, German, Spanish, Italian, Portuguese (Brazil) and Polish: those of the dashboard that the fonts can write. This spec quotes the English texts.
+- Every text of the interface is in `ui/strings.def`, one column for each language, with the words of the dashboard where they fit. What comes from the server (names, regions, reasons, messages, types) is shown as it is, and a report is always in English.
+- Plurals have up to three forms (one, few, many). Zero is singular in French and Portuguese.
+- A language is written in itself in the list (`Français`), whatever the current one.
+- `make screens` draws every screen in every language and fails when a text that fits in English is cut, leaves its panel or covers another one. A text too long gets a shorter wording, not a smaller font.
+- To add one: a column in `ui/strings.def`, its name in `ui/lang.c`, and at the **end** of `language_t`, whose number is saved. Cyrillic, Chinese, Japanese and Korean need fonts first.
 
 ## 5. Screens
 ### 5.1 Overview
@@ -129,7 +137,7 @@ Two sizes: **20** (all) and **64** (`circle-check circle-dashed clock wifi-off c
 ││ Open incidents ││ Failing checks  │ │  sm    rel 12,40,124,18 muted
 ```
 
-Hero third line: `{up} checks up`, plus one note at most, the first that is not zero: `· 2 validating`, `· 3 warnings` (`· 1 warning`).
+Hero third line: `{up} checks up`, plus one note at most, the first that is not zero: `· 2 validating`, `· 3 warnings` (`· 1 warning`). When both do not fit: `125 up · 3 warnings`.
 
 Hero variants (same boxes, `panel` background, `muted` icon):
 
@@ -157,8 +165,8 @@ Small panel, 8,Y,304,64: number rel 12,4, label rel X,8 `lg`, second line rel X,
 
 | Panel | Label | Second line |
 |---|---|---|
-| Incidents | `open incidents`; from 100: `incidents` | `2 not acknowledged` or `All acknowledged`; above 50: `50 listed`; at 0: none |
-| Failing | `failing checks`; from 100: `failing` | `of 128`, plus one note: `· 1 no data`, else `· 2 validating`, else `· 3 warnings`; from 100: no note |
+| Incidents | `open incidents`; from 100, or when it does not fit: `incidents` | `2 not acknowledged` or `All acknowledged`; above 50: `50 listed`; at 0: none |
+| Failing | `failing checks`; from 100, or when it does not fit: `failing` | `of 128`, plus one note: `· 1 no data`, else `· 2 validating`, else `· 3 warnings`; no note when it does not fit |
 
 | Panel look | Background | Number and icon | Text |
 |---|---|---|---|
@@ -219,7 +227,7 @@ Header `Incident #42` or `Check`. Scrolling column 0,44,320,196, text x 16, w 28
 
 Name needing more than 2 lines in `xl`: use `lg`, 3 lines (72 px, y 44-116), dots. No region: drop it. No reason: leave the space empty. `Dismiss` is an outline (1 px, text colour). `Details` is filled with the text colour, its label in `bg` (red alert) or `fg` (orange alert). For a reopened incident the title is `Incident reopened`.
 
-**Several:** title `3 new incidents`; rows at y 48, 80, 112, 144 (icon 16; name `md` 44,w 260, dots). From 5, the fourth row is `and 9 more`. Buttons `Dismiss` / `View all`.
+**Several:** title `3 new incidents`, or `3 reopened`; rows at y 48, 80, 112, 144 (icon 16; name `md` 44,w 260, dots). From 5, the fourth row is `and 9 more`. Buttons `Dismiss` / `View all`.
 
 **Banner**, 0,0,320,44 on `lv_layer_top`, same colours: icon 14,12; text `md` 44,12,196,20 `New incident: {name}` or `3 new incidents`; `x` icon 286,12, hit 272,0,48,44. Shown 10 s. Tapping the text opens what `Details` / `View all` would, except over a keyboard, where any tap on the banner only closes it.
 
@@ -230,6 +238,7 @@ Header `Settings`. List like 5.2, rows h 52: icon rel 12,16 `muted`; label `md` 
 |---|---|
 | `Sound` | `On, 50%` / `Off` |
 | `Brightness` | `40%, 100% in an incident` |
+| `Language` | `English` |
 | `Wi-Fi` | `acme-office` |
 | `SolidPing` | `solidping.io · acme` |
 | `Updates` | `Automatic` / `When you ask` / `Not in this build` |
@@ -238,6 +247,8 @@ Header `Settings`. List like 5.2, rows h 52: icon rel 12,16 `muted`; label `md` 
 **Sound.** Card 8,48,304,52: `Sound` `md` at x 20, switch 248,60,52,28; the whole card toggles. Card 8,104,304,88: `Level` at 20,114, value `50%` right-aligned to 300,114; slider track 24,158,272,8, knob 28 px, touch band 44 px (`lv_obj_set_ext_click_area` 18). Off: slider card at 40% opacity and inert. Note `sm` `muted` 16,200,288,18: `Played once when you let go of the slider.`
 
 **Brightness.** Two cards like the level card: 8,48,304,88 `Normal`; 8,144,304,88 `While an incident is open` (label y 154, track y 198).
+
+**Language.** List like 5.2, rows h 44, gap 4: name `md` rel 12,12,248,20; `check` `primary` rel 272,12 on the current one. A touch applies it, saves it and goes back to Settings.
 
 **Wi-Fi.** Rows as in 5.3 from y 48: `Network`, `Signal` (Strong ≥ -60, Good ≥ -70, Weak), `Address`. Button 8,188,304,44 `Change network`: opens the setup list with a back arrow. The current network is kept until the new one has worked.
 
@@ -249,7 +260,9 @@ Header `Settings`. List like 5.2, rows h 52: icon rel 12,16 `muted`; label `md` 
 (`solidping-display-fnk0104-a71c`), to find it in the list of a router. Rows from y 108: `Version`, `Address`, `Uptime`, `Free memory` (`5.1 MB`), `Server version`. Scrolls.
 
 ### 5.6 Setup
-**Choose a network.** Header without back on first run (title at x 16). `refresh-cw` at 286,10, hit 272,0,48,44. Rows h 44, gap 4: signal icon rel 12,12 `fg`; name `md` rel 44,12,w 204; `lock` rel 272,12 `muted`. Strongest first, one row per name. Enterprise networks: 40% opacity, `lock` replaced by `sm` `Not supported` (name w 140), not tappable. Last row: `Other network…` (keyboard for the name, then for the password). While scanning: spinner 40 px at 140,100, `Looking for networks…` `md` centred y 156. Nothing found, `md` `muted` wrap 16,60,288: `No network found. This display only sees 2.4 GHz networks.` and button 8,188,304,44 `Search again`.
+**Language.** The first screen of a new display: the list of 5.5, without back (title at x 16) nor check. A touch opens the networks, whose back arrow returns here.
+
+**Choose a network.** `refresh-cw` at 286,10, hit 272,0,48,44. Rows h 44, gap 4: signal icon rel 12,12 `fg`; name `md` rel 44,12,w 204; `lock` rel 272,12 `muted`. Strongest first, one row per name. Enterprise networks: 40% opacity, `lock` replaced by `sm` `Not supported` (name w 140), not tappable. Last row: `Other network…` (keyboard for the name, then for the password). While scanning: spinner 40 px at 140,100, `Looking for networks…` `md` centred y 156. Nothing found, `md` `muted` wrap 16,60,288: `No network found. This display only sees 2.4 GHz networks.` and button 8,188,304,44 `Search again`.
 
 **Keyboard screen** (password, network name, server address):
 
@@ -287,7 +300,7 @@ Titles: `Password for {network}`, `Network name`, `Server address`. Error: the t
 | Line 1 | 164,48,148,18 `sm` `muted` | `Scan, or open` |
 | Address | 164,66, wrap, 2 lines at most, `sm` `fg` | `solidping.io/d/device` (no scheme; allow breaks after `/` and `.`) |
 | Line 2 | below, `sm` `muted` | `and enter this code.` |
-| Advice | 164,142,148,54 `sm` `warn` wrap | `Pick “No expiration”, or this display stops after 90 days.` |
+| Advice | 164,142,148,54 `sm` `warn` wrap, one line higher when it needs four | `Pick “No expiration”, or this display stops after 90 days.` |
 | Code | 8,202,240,34 `xl` `fg` | `K7QF-2MXP` |
 | Waiting | spinner 20 px at 288,209 | |
 
@@ -456,3 +469,4 @@ Organization `acme`, 128 checks unless stated.
 10. Back to the overview after 2 minutes without a touch.
 11. The approval page of the server preselects 90 days, so the display asks people to pick "No expiration". Better: have the server preselect it for a display.
 12. The logo is absent from the overview, because its crimson reads as red from afar.
+13. A display that already runs stays in English after the update that brings the languages, until someone changes it in Settings.

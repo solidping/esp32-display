@@ -40,13 +40,14 @@ void page_boot(lv_obj_t *root)
     align_center(text(root, 8, 120, 304, 34, &font_xl, C_FG, "SolidPing"));
     char value[64];
     if (store->online || store->ssid[0] == '\0') {
-        snprintf(value, sizeof(value), "Loading…");
+        snprintf(value, sizeof(value), "%s", tr(T_LOADING));
     } else {
-        snprintf(value, sizeof(value), "Connecting to %s…", store->ssid);
+        int length = snprintf(value, sizeof(value), tr(T_CONNECTING_TO), store->ssid);
+        snprintf(value + length, sizeof(value) - length, "…");
     }
     align_center(text(root, 8, 158, 304, 20, &font_md, C_MUTED, value));
     if (ui_page_age_ms() >= 30000 && store->ssid[0] != '\0') {
-        button(root, 8, 188, 304, 44, BUTTON_PLAIN, store->online ? "Open settings" : "Change network", on_open,
+        button(root, 8, 188, 304, 44, BUTTON_PLAIN, tr(store->online ? T_OPEN_SETTINGS : T_CHANGE_NETWORK), on_open,
                (void *)(intptr_t)(store->online ? PAGE_SETTINGS : PAGE_NETWORKS));
     }
 }
@@ -102,17 +103,17 @@ static lv_obj_t *network_row(lv_obj_t *area, int y)
 void page_networks(lv_obj_t *root)
 {
     const store_t *store = plat_store();
-    header(root, "Choose a network");
+    header(root, tr(T_CHOOSE_NETWORK));
     if (store->scan == STEP_RUNNING) {
         spinner(root, 140, 100, 40);
-        align_center(text(root, 16, 146, 288, 20, &font_md, C_MUTED, "Looking for networks…"));
+        align_center(text(root, 16, 146, 288, 20, &font_md, C_MUTED, tr(T_LOOKING_FOR_NETWORKS)));
         return;
     }
     icon(root, 286, 10, C_FG, ICON_REFRESH_CW);
     hit_area(root, 272, 0, 48, 44, on_scan, NULL);
     if (store->networks_count == 0) {
-        paragraph(root, 16, 60, 288, 3, &font_md, C_MUTED, "No network found. This display only sees 2.4 GHz networks.");
-        button(root, 8, 188, 304, 44, BUTTON_MAIN, "Search again", on_scan, NULL);
+        paragraph(root, 16, 60, 288, 3, &font_md, C_MUTED, tr(T_NO_NETWORK));
+        button(root, 8, 188, 304, 44, BUTTON_MAIN, tr(T_SEARCH_AGAIN), on_scan, NULL);
         return;
     }
     lv_obj_t *area = scroll_area(root);
@@ -127,7 +128,7 @@ void page_networks(lv_obj_t *root)
                                     : ICON_WIFI_ZERO);
         text(obj, 44, 12, network->supported ? 204 : 140, 20, &font_md, C_FG, network->ssid);
         if (!network->supported) {
-            align_right(text(obj, 184, 13, 108, 18, &font_sm, C_MUTED, "Not supported"));
+            align_right(text(obj, 184, 13, 108, 18, &font_sm, C_MUTED, tr(T_NOT_SUPPORTED)));
             lv_obj_set_style_opa_layered(obj, LV_OPA_40, 0);
         } else {
             if (network->secured) {
@@ -137,7 +138,7 @@ void page_networks(lv_obj_t *root)
         }
     }
     lv_obj_t *other = network_row(area, y);
-    text(other, 44, 12, 204, 20, &font_md, C_FG, "Other network…");
+    text(other, 44, 12, 204, 20, &font_md, C_FG, tr(T_OTHER_NETWORK));
     on_click(other, on_open, (void *)PAGE_NETWORK_NAME);
     box(area, 0, y + 48, 1, 4);
 }
@@ -151,13 +152,13 @@ static void name_typed(void)
 
 void page_network_name(lv_obj_t *root)
 {
-    keyboard_page(root, KEYBOARD_TEXT, "Network name", false, s_ssid, sizeof(s_ssid), 1, true, name_typed);
+    keyboard_page(root, KEYBOARD_TEXT, tr(T_NETWORK_NAME), false, s_ssid, sizeof(s_ssid), 1, true, name_typed);
 }
 
 void page_password(lv_obj_t *root)
 {
     char title[80];
-    snprintf(title, sizeof(title), s_wrong ? "Wrong password for %s" : "Password for %s", s_ssid);
+    snprintf(title, sizeof(title), tr(s_wrong ? T_WRONG_PASSWORD_FOR : T_PASSWORD_FOR), s_ssid);
     keyboard_page(root, KEYBOARD_PASSWORD, title, s_wrong, s_password, sizeof(s_password), PASSWORD_LEAST, s_wrong, join);
 }
 
@@ -175,7 +176,7 @@ static void on_networks(lv_event_t *event)
 void page_joining(lv_obj_t *root)
 {
     const store_t *store = plat_store();
-    char title[64];
+    char title[80];
     switch (store->join) {
     case STEP_DONE:
         s_password[0] = '\0';
@@ -191,14 +192,14 @@ void page_joining(lv_obj_t *root)
         ui_back_to(PAGE_PASSWORD);
         break;
     case STEP_NO_ANSWER:
-        snprintf(title, sizeof(title), "Cannot join %s", s_ssid);
-        message(root, ICON_WIFI_OFF, title, "It does not answer. Move closer, or choose another network.");
-        message_buttons(root, "Networks", on_networks, "Try again", on_join);
+        snprintf(title, sizeof(title), tr(T_CANNOT_JOIN), s_ssid);
+        message(root, ICON_WIFI_OFF, title, tr(T_CANNOT_JOIN_TEXT));
+        message_buttons(root, tr(T_NETWORKS), on_networks, tr(T_TRY_AGAIN), on_join);
         break;
     default:
-        snprintf(title, sizeof(title), "Connecting to %s", s_ssid);
+        snprintf(title, sizeof(title), tr(T_CONNECTING_TO), s_ssid);
         message(root, NULL, title, "");
-        button(root, 8, 188, 304, 44, BUTTON_PLAIN, "Cancel", on_join_cancel, NULL);
+        button(root, 8, 188, 304, 44, BUTTON_PLAIN, tr(T_CANCEL), on_join_cancel, NULL);
     }
 }
 
@@ -249,26 +250,29 @@ static void default_server(void)
 void page_server(lv_obj_t *root)
 {
     default_server();
-    header(root, "SolidPing server");
+    header(root, tr(T_SOLIDPING_SERVER));
     lv_obj_t *card = panel(root, 8, 48, 304, 56, C_PANEL);
     text(card, 12, 18, 280, 20, &font_md, C_FG, s_server);
-    paragraph(root, 16, 116, 288, 2, &font_sm, C_MUTED, "Running your own SolidPing? Change the address.");
-    message_buttons(root, "Change", on_change_address, "Continue", on_server);
+    paragraph(root, 16, 116, 288, 2, &font_sm, C_MUTED, tr(T_OWN_SERVER));
+    message_buttons(root, tr(T_CHANGE), on_change_address, tr(T_CONTINUE), on_server);
 }
 
 void page_server_address(lv_obj_t *root)
 {
     default_server();
-    keyboard_page(root, KEYBOARD_ADDRESS, "Server address", false, s_server, sizeof(s_server), 4, true, address_typed);
+    keyboard_page(root, KEYBOARD_ADDRESS, tr(T_SERVER_ADDRESS), false, s_server, sizeof(s_server), 4, true, address_typed);
 }
 
 static void server_unreachable(lv_obj_t *root, bool foreign, lv_event_cb_t again)
 {
     char value[300];
-    snprintf(value, sizeof(value), foreign ? "%s answers, but it is not SolidPing." : "%s does not answer. Check the address.",
-             s_server);
-    message(root, ICON_CLOUD_OFF, foreign ? "Not a SolidPing server" : "Cannot reach the server", value);
-    message_buttons(root, "Change address", on_change_address, "Try again", again);
+    if (foreign) {
+        snprintf(value, sizeof(value), tr(T_NOT_SOLIDPING_TEXT), s_server);
+    } else {
+        snprintf(value, sizeof(value), tr(T_CANNOT_REACH_TEXT), s_server);
+    }
+    message(root, ICON_CLOUD_OFF, tr(foreign ? T_NOT_SOLIDPING : T_CANNOT_REACH), value);
+    message_buttons(root, tr(T_CHANGE_ADDRESS), on_change_address, tr(T_TRY_AGAIN), again);
 }
 
 void page_server_check(lv_obj_t *root)
@@ -279,8 +283,8 @@ void page_server_check(lv_obj_t *root)
     } else if (step == STEP_REFUSED || step == STEP_NO_ANSWER) {
         server_unreachable(root, step == STEP_REFUSED, on_server_again);
     } else {
-        message(root, NULL, "Looking for SolidPing", s_server);
-        button(root, 8, 188, 304, 44, BUTTON_PLAIN, "Cancel", on_back, NULL);
+        message(root, NULL, tr(T_LOOKING_FOR_SOLIDPING), s_server);
+        button(root, 8, 188, 304, 44, BUTTON_PLAIN, tr(T_CANCEL), on_back, NULL);
     }
 }
 
@@ -301,9 +305,8 @@ static void on_connect_again(lv_event_t *event)
 
 void page_access_lost(lv_obj_t *root)
 {
-    message(root, ICON_KEY_ROUND, "Not signed in",
-            "The access of this display expired or was revoked. It shows nothing until you connect it again.");
-    message_buttons(root, NULL, NULL, "Connect again", on_connect_again);
+    message(root, ICON_KEY_ROUND, tr(T_NOT_SIGNED_IN), tr(T_NOT_SIGNED_IN_TEXT));
+    message_buttons(root, NULL, NULL, tr(T_CONNECT_AGAIN), on_connect_again);
 }
 
 void page_approve(lv_obj_t *root)
@@ -315,8 +318,8 @@ void page_approve(lv_obj_t *root)
         return;
     }
     if (store->approval == STEP_REFUSED) {
-        message(root, ICON_CIRCLE_X, "Access refused", "Someone refused this display in SolidPing.");
-        message_buttons(root, NULL, NULL, "Try again", on_ask_again);
+        message(root, ICON_CIRCLE_X, tr(T_ACCESS_REFUSED), tr(T_ACCESS_REFUSED_TEXT));
+        message_buttons(root, NULL, NULL, tr(T_TRY_AGAIN), on_ask_again);
         return;
     }
     if (store->approval == STEP_NO_ANSWER) {
@@ -324,7 +327,7 @@ void page_approve(lv_obj_t *root)
         return;
     }
 
-    header(root, "Approve access");
+    header(root, tr(T_APPROVE_ACCESS));
     if (store->approval_code[0] == '\0') {
         spinner(root, 140, 100, 40);
         return;
@@ -338,10 +341,11 @@ void page_approve(lv_obj_t *root)
     lv_qrcode_update(qr, store->approval_link, strlen(store->approval_link));
     lv_obj_center(qr);
 
-    text(root, 164, 48, 148, 18, &font_sm, C_MUTED, "Scan, or open");
+    text(root, 164, 48, 148, 18, &font_sm, C_MUTED, tr(T_SCAN));
     lv_obj_t *url = paragraph(root, 164, 66, 148, 2, &font_sm, C_FG, store->approval_url);
-    text(root, 164, 68 + lv_obj_get_style_height(url, 0), 148, 18, &font_sm, C_MUTED, "and enter this code.");
-    paragraph(root, 164, 142, 148, 3, &font_sm, C_WARN, "Pick “No expiration”, or this display stops after 90 days.");
+    text(root, 164, 68 + lv_obj_get_style_height(url, 0), 148, 18, &font_sm, C_MUTED, tr(T_ENTER_CODE));
+    lv_obj_t *advice = paragraph(root, 164, 142, 148, 4, &font_sm, C_WARN, tr(T_PICK_NO_EXPIRATION));
+    lv_obj_set_y(advice, LV_MIN(142, 198 - lv_obj_get_style_height(advice, 0))); // one more line in some languages
     text(root, 8, 202, 240, 34, &font_xl, C_FG, store->approval_code);
     spinner(root, 288, 209, 20);
 }
