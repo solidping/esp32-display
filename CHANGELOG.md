@@ -5,7 +5,7 @@
 
 ### Features
 
-* report a problem from the display ([#22](https://github.com/solidping/esp32-display/issues/22)) ([e9e532d](https://github.com/solidping/esp32-display/commit/e9e532df95c01a0b78b50d03754210da2fe95ba3))
+* Report a problem from the display: hold two fingers on the screen for 2 seconds, then touch what is wrong. The report goes to your SolidPing server with a picture of the screen, the status of the display and the end of its log. If it cannot be sent, it is kept and sent when the server answers again, unless the display restarts first ([#22](https://github.com/solidping/esp32-display/issues/22)) ([e9e532d](https://github.com/solidping/esp32-display/commit/e9e532df95c01a0b78b50d03754210da2fe95ba3))
 
 ## [0.5.0](https://github.com/solidping/esp32-display/compare/v0.4.0...v0.5.0) (2026-12-27)
 
