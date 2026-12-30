@@ -236,6 +236,8 @@ S(T_ORGANIZATION, "Organization", "Organisation", "Organisation", "Organización
   "Organizacja", "Organisatie")
 S(T_CONNECTION, "Connection", "Connexion", "Verbindung", "Conexión", "Connessione", "Conexão", "Połączenie",
   "Verbinding")
+S(T_SHOW_HEARD, "Show last contact", "Dernier contact visible", "Letzten Kontakt zeigen", "Ver último contacto",
+  "Mostra ultimo contatto", "Ver último contato", "Pokaż ostatni kontakt", "Toon laatste contact")
 S(T_SIGN_OUT, "Sign out", "Se déconnecter", "Abmelden", "Cerrar sesión", "Esci", "Sair", "Wyloguj", "Uitloggen")
 S(T_SIGN_OUT_OF, "Sign out of %s?", "Quitter %s ?", "Von %s abmelden?", "¿Cerrar sesión en %s?",
   "Uscire da %s?", "Sair de %s?", "Wylogować z %s?", "Uitloggen bij %s?")

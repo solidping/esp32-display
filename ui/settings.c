@@ -45,9 +45,9 @@ void page_settings(lv_obj_t *root)
     box(area, 0, y, 1, 4);
 }
 
-static void switch_card(lv_obj_t *root, const char *label, bool on, lv_event_cb_t callback)
+static void switch_card(lv_obj_t *root, int y, const char *label, bool on, lv_event_cb_t callback)
 {
-    lv_obj_t *card = panel(root, 8, 48, 304, 52, C_PANEL);
+    lv_obj_t *card = panel(root, 8, y, 304, 52, C_PANEL);
     lv_obj_set_style_bg_color(card, lv_color_hex(C_INPUT), LV_STATE_PRESSED);
     on_click(card, callback, NULL);
     text(card, 12, 16, 200, 20, &font_md, C_FG, label);
@@ -142,7 +142,7 @@ void page_sound(lv_obj_t *root)
 {
     static const range_t range = {&ui_prefs.volume, 10, NULL, play_sample};
     header(root, tr(T_SOUND));
-    switch_card(root, tr(T_SOUND), ui_prefs.sound, on_sound);
+    switch_card(root, 48, tr(T_SOUND), ui_prefs.sound, on_sound);
     range_card(root, 104, tr(T_LEVEL), &range, ui_prefs.sound);
     text(root, 16, 200, 288, 18, &font_sm, C_MUTED, tr(T_PLAYED_ONCE));
 }
@@ -213,6 +213,13 @@ void page_wifi(lv_obj_t *root)
     button(root, 8, 188, 304, 44, BUTTON_MAIN, tr(T_CHANGE_NETWORK), on_open, (void *)PAGE_NETWORKS);
 }
 
+static void on_show_heard(lv_event_t *event)
+{
+    ui_prefs.show_heard = !ui_prefs.show_heard;
+    ui_prefs_changed();
+    ui_redraw();
+}
+
 void page_solidping(lv_obj_t *root)
 {
     const store_t *store = plat_store();
@@ -222,6 +229,7 @@ void page_solidping(lv_obj_t *root)
     info(root, &y, tr(T_SERVER), without_scheme(store->server));
     info(root, &y, tr(T_ORGANIZATION), store->org_name);
     info(root, &y, tr(T_CONNECTION), tr(links[ui_stale() ? LINK_DOWN : store->link]));
+    switch_card(root, 132, tr(T_SHOW_HEARD), ui_prefs.show_heard, on_show_heard);
     lv_obj_t *out = button(root, 8, 188, 304, 44, BUTTON_PLAIN, tr(T_SIGN_OUT), on_open, (void *)PAGE_SIGN_OUT);
     lv_obj_set_style_text_color(lv_obj_get_child(out, 0), lv_color_hex(C_DOWN), 0);
 }
@@ -263,7 +271,7 @@ void page_updates(lv_obj_t *root)
         paragraph(root, 16, 56, 288, 3, &font_md, C_MUTED, tr(T_NO_UPDATES_TEXT));
         return;
     }
-    switch_card(root, tr(T_AUTOMATIC), update->automatic, on_automatic_updates);
+    switch_card(root, 48, tr(T_AUTOMATIC), update->automatic, on_automatic_updates);
     int y = 108;
     info(root, &y, tr(T_VERSION), plat_version());
     switch (update->step) {

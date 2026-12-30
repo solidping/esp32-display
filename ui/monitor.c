@@ -83,27 +83,56 @@ static void on_check(lv_event_t *event)
     ui_open(PAGE_CHECK, scroll_row_uid(lv_event_get_current_target(event)));
 }
 
+static lv_obj_t *s_heard; // the label that counts, NULL when it is not on screen
+
+static void on_heard_deleted(lv_event_t *event)
+{
+    s_heard = NULL;
+}
+
+// Changes this label only: drawing the whole page every second could be seen.
+void overview_tick(void)
+{
+    if (s_heard == NULL) {
+        return;
+    }
+    char value[16];
+    snprintf(value, sizeof(value), "%d s", LV_MAX(0, (int)((plat_uptime_ms() - plat_store()->heard_ms) / 1000)));
+    if (strcmp(value, lv_label_get_text(s_heard)) != 0) {
+        lv_label_set_text(s_heard, value);
+    }
+}
+
 static void top_bar(lv_obj_t *root, const store_t *store, bool stale)
 {
     char value[128];
     char age[24];
+    uint32_t alarm = ui_lost() ? C_LOST : C_WARN;
     if (stale) {
-        set_fill(box(root, 0, 0, 320, HEADER), C_WARN_TINT);
-        icon(root, 12, 10, C_WARN, store->online ? ICON_CLOUD_OFF : ICON_WIFI_OFF);
+        set_fill(box(root, 0, 0, 320, HEADER), ui_lost() ? C_LOST_TINT : C_WARN_TINT);
+        icon(root, 12, 10, alarm, store->online ? ICON_CLOUD_OFF : ICON_WIFI_OFF);
         snprintf(value, sizeof(value), tr(T_CAUSE_OLD), tr(store->online ? T_NO_SERVER : T_NO_WIFI), ui_age(age, sizeof(age)));
-        text(root, 40, 11, 196, 18, &font_sm, C_WARN, value);
+        text(root, 40, 11, 196, 18, &font_sm, alarm, value);
     } else {
         static const text_id_t words[] = {T_RECONNECTING, T_LIVE, T_EVERY_30_S};
         static const uint32_t dots[] = {C_WARN, C_OK, C_MUTED};
         lv_obj_t *dot = panel(root, 12, 16, 8, 8, dots[store->link]);
         lv_obj_set_style_radius(dot, LV_RADIUS_CIRCLE, 0);
         snprintf(value, sizeof(value), "%s · %s", tr(words[store->link]), store->org_name);
-        text(root, 26, 11, 210, 18, &font_sm, store->link == LINK_DOWN ? C_WARN : C_MUTED, value);
+        int width = 210;
+        if (ui_prefs.show_heard) {
+            int x = ui_prefs.sound ? 228 : 200;
+            s_heard = align_right(text(root, x, 11, 36, 18, &font_sm, C_MUTED, ""));
+            lv_obj_add_event_cb(s_heard, on_heard_deleted, LV_EVENT_DELETE, NULL);
+            overview_tick();
+            width = x - 8 - 26;
+        }
+        text(root, 26, 11, width, 18, &font_sm, store->link == LINK_DOWN ? C_WARN : C_MUTED, value);
         if (!ui_prefs.sound) {
             icon(root, 244, 10, C_MUTED, ICON_VOLUME_X);
         }
     }
-    icon(root, 286, 10, stale ? C_WARN : C_MUTED, ICON_SETTINGS);
+    icon(root, 286, 10, stale ? alarm : C_MUTED, ICON_SETTINGS);
     hit_area(root, 272, 0, 48, 42, on_open, (void *)PAGE_SETTINGS);
 }
 
@@ -132,9 +161,10 @@ static void hero(lv_obj_t *root, const board_t *board, bool stale)
     }
 
     if (stale) {
-        panel(root, 8, 44, 304, 120, C_PANEL);
-        icon_big(root, 28, 72, C_MUTED, plat_store()->online ? ICON_CLOUD_OFF : ICON_WIFI_OFF);
-        text(root, 108, 56, 196, 34, &font_xl, C_FG, tr(T_NOT_LIVE));
+        bool lost = ui_lost();
+        panel(root, 8, 44, 304, 120, lost ? C_LOST_TINT : C_PANEL);
+        icon_big(root, 28, 72, lost ? C_LOST : C_MUTED, plat_store()->online ? ICON_CLOUD_OFF : ICON_WIFI_OFF);
+        text(root, 108, 56, 196, 34, &font_xl, lost ? C_LOST : C_FG, tr(T_NOT_LIVE));
         char age[24];
         char value[128];
         snprintf(value, sizeof(value), tr(T_LAST_UPDATE), ui_age(age, sizeof(age)));

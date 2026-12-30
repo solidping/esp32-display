@@ -32,6 +32,7 @@ static bool s_scan_takes_time;
 static int s_fingers = 1; // down when s_pressed
 static int s_reports;
 static int s_backlight;
+static uint32_t s_light;
 static report_reason_t s_reason;
 
 // Platform
@@ -39,7 +40,7 @@ static report_reason_t s_reason;
 int64_t plat_uptime_ms(void) { return s_ms; }
 int64_t plat_time(void) { return NOW; }
 void plat_backlight(int percent, int ramp_ms) { s_backlight = percent; }
-void plat_led(uint32_t rgb) {}
+void plat_led(uint32_t rgb) { s_light = rgb; }
 void plat_play(sound_t sound, int volume) {}
 void plat_save_prefs(const prefs_t *prefs) {}
 void plat_scan(void) { fake_store.scan = s_scan_takes_time ? STEP_RUNNING : fake_store.scan; }
@@ -253,6 +254,29 @@ static void overview_offline_clear(void)
     not_live(false, 12);
 }
 
+static void overview_offline_short(void)
+{
+    overview_clear();
+    not_live(true, 1);
+}
+
+static void overview_heard(void)
+{
+    s_prefs.show_heard = true;
+    ui_init(&s_prefs);
+    overview_clear();
+    changed();
+    fake_store.heard_ms = plat_uptime_ms() - 11000;
+}
+
+static void overview_heard_reconnecting(void)
+{
+    s_prefs.sound = false;
+    overview_heard();
+    fake_store.link = LINK_DOWN;
+    fake_store.heard_ms -= 32000;
+}
+
 static void overview_offline_incident(void)
 {
     add_three_incidents();
@@ -340,6 +364,12 @@ static void settings_wifi(void) { open_settings(3); }
 static void settings_solidping(void) { open_settings(4); }
 static void settings_updates(void) { open_settings(5); }
 static void settings_about(void) { open_settings(6); }
+
+static void settings_solidping_heard(void)
+{
+    open_settings(4);
+    tap(160, 158);
+}
 
 static void sign_out(void)
 {
@@ -677,6 +707,9 @@ static const struct {
     {"overview-failing", overview_failing},
     {"overview-no-data", overview_no_data},
     {"overview-no-data-many", overview_no_data_many},
+    {"overview-heard", overview_heard},
+    {"overview-heard-reconnecting", overview_heard_reconnecting},
+    {"overview-offline-short", overview_offline_short},
     {"overview-offline-clear", overview_offline_clear},
     {"overview-offline-incident", overview_offline_incident},
     {"incidents", incidents_list},
@@ -695,6 +728,7 @@ static const struct {
     {"settings-language", settings_language},
     {"settings-wifi", settings_wifi},
     {"settings-solidping", settings_solidping},
+    {"settings-solidping-heard", settings_solidping_heard},
     {"settings-sign-out", sign_out},
     {"settings-updates", settings_updates},
     {"settings-about", settings_about},
@@ -929,6 +963,75 @@ static void expect_that(const char *what, bool condition)
     }
 }
 
+// Whether the light shows this colour at some time, and is off at another, in the 4 s of a blink.
+static bool blinks_violet(void)
+{
+    bool on = false;
+    bool off = false;
+    for (int i = 0; i < 40; i++) {
+        run(100);
+        on |= (s_light >> 16) > 0 && (s_light >> 8 & 0xff) == 0 && (s_light & 0xff) > (s_light >> 16);
+        off |= s_light == 0;
+    }
+    return on && off;
+}
+
+static bool shows(lv_obj_t *obj, const char *value)
+{
+    if (lv_obj_check_type(obj, &lv_label_class) && strcmp(lv_label_get_text(obj), value) == 0) {
+        return true;
+    }
+    for (uint32_t i = 0; i < lv_obj_get_child_count(obj); i++) {
+        if (shows(lv_obj_get_child(obj, i), value)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// The seconds since the server was last heard, a setting, and the light of a lost connection.
+static void check_heard(void)
+{
+    start();
+    overview_clear();
+    changed();
+    fake_store.heard_ms = plat_uptime_ms();
+    run(5500);
+    expect_that("no seconds by default", !shows(lv_screen_active(), "5 s"));
+    open_settings(4);
+    expect("the settings of the server", PAGE_SOLIDPING);
+    tap(160, 158);
+    expect_that("the setting is on", ui_prefs.show_heard);
+    tap(20, 20);
+    tap(20, 20);
+    expect("back", PAGE_OVERVIEW);
+    fake_store.heard_ms = plat_uptime_ms();
+    run(5500);
+    expect_that("the seconds count", shows(lv_screen_active(), "5 s"));
+    run(1000);
+    expect_that("one by one", shows(lv_screen_active(), "6 s"));
+    fake_store.heard_ms = plat_uptime_ms();
+    run(100);
+    expect_that("from 0 when the server is heard", shows(lv_screen_active(), "0 s"));
+
+    run(61000);
+    expect_that("not live after 60 s", ui_stale() && !ui_lost() && shows(lv_screen_active(), "Not live"));
+    expect_that("without the light", s_light == 0 && !blinks_violet());
+    run(120000);
+    expect_that("lost after 3 minutes", ui_lost());
+    expect_that("the light blinks", blinks_violet());
+    fake_store.heard_ms = plat_uptime_ms();
+    run(1000);
+    expect_that("until the server is heard", !ui_stale() && !blinks_violet());
+
+    fake_store.loaded = false;
+    ui_home(PAGE_BOOT);
+    run(100000);
+    expect_that("no light while it starts", !blinks_violet());
+    run(80000);
+    expect_that("then the light of a lost connection", blinks_violet());
+}
+
 static void check_language(void)
 {
     start();
@@ -1114,7 +1217,7 @@ static const struct {
     const char *name;
     void (*run)(void);
 } CHECKS[] = {
-    {"quick taps", check_quick_taps}, {"language", check_language}, {"a check without data", check_silent},
+    {"quick taps", check_quick_taps}, {"language", check_language}, {"last contact", check_heard}, {"a check without data", check_silent},
     {"two fingers: the hold", check_hold}, {"report", check_report},
     {"report, signed out", check_signed_out}, {"report, access lost", check_access_lost},
     {"report, password", check_password}, {"report, approval", check_approve},

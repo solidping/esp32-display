@@ -4,7 +4,7 @@
 ## 1. Principles
 1. **Three distances.** 3 m: a number, its colour, its icon. 1.5 m: which check. 40 cm: everything else.
 2. **One solid colour block means one thing:** an open incident nobody has acknowledged. All other states use a tint or a neutral panel.
-3. **Green needs proof.** Green shows only while the server is being heard. Blind = grey and yellow, never green.
+3. **Green needs proof.** Green shows only while the server is being heard. Blind = grey and yellow, then violet, never green.
 4. **Colour never works alone:** each status also has an icon and a word.
 5. **Positions do not move.** Incidents are always above (or left of) failing checks.
 6. **Read-only.** "Dismiss" closes an alert on this screen, nothing else.
@@ -47,6 +47,8 @@ From the dashboard's `.dark` block. Use the **Code** column: these values lose n
 | `degraded_tint` | 20% | **#392418** | Quiet version |
 | `warn` | #F5C761 | **#F7C763** | Warning, validating, "not live" text and icon |
 | `warn_tint` | 20% | **#312C10** | "Not live" strip |
+| `lost` | | **#B58AFF** | Connection lost: text and icon |
+| `lost_tint` | | **#211442** | Connection lost: bar, hero and strip |
 | `ok` | #45BA50 | **#42BA52** | Up, all clear, live dot |
 | `ok_tint` | 14% | **#102418** | All-clear hero |
 | `white` | | **#FFFFFF** | Text on `down_fill` and `primary_fill`, QR background |
@@ -94,7 +96,7 @@ Two sizes: **20** (all) and **64** (`circle-check circle-dashed clock wifi-off c
 
 **Name of an incident:** `checkName`, otherwise `title`.
 
-**Durations:** `<1 min`, `12 min`, `3 h 5 min`, `2 d 4 h`, and from 14 days `16 d`. No seconds. Recompute every 15 s. Add "ago" only where written here.
+**Durations:** `<1 min`, `12 min`, `3 h 5 min`, `2 d 4 h`, and from 14 days `16 d`. No seconds, except for the last contact (5.1). Recompute every 15 s. Add "ago" only where written here.
 
 **Counts:** 0-999 as is, then `1k+` … `9k+`. Singular when 1: `open incident`, `failing check`.
 
@@ -121,6 +123,7 @@ Two sizes: **20** (all) and **64** (`circle-check circle-dashed clock wifi-off c
 |---|---|---|
 | Live dot | 12,16,8,8 circle | `ok` |
 | Text | 26,11,210,18 | `sm` `muted`: `Live · {organization name}` |
+| Last contact | 228,11,36,18, or 200,11,36,18 when sound is off | `sm` `muted`, right-aligned: `12 s`, only with the setting `Show last contact` (5.5). The text before it gets shorter |
 | Sound off | 244,10,20,20 | `volume-x` `muted`, only when sound is off |
 | Gear | 286,10,20,20, hit 272,0,48,42 | `settings` `muted` |
 
@@ -258,7 +261,7 @@ Header `Settings`. List like 5.2, rows h 52: icon rel 12,16 `muted`; label `md` 
 
 **Wi-Fi.** Rows as in 5.3 from y 48: `Network`, `Signal` (Strong ≥ -60, Good ≥ -70, Weak), `Address`. Button 8,188,304,44 `Change network`: opens the setup list with a back arrow. The current network is kept until the new one has worked.
 
-**SolidPing.** Rows: `Server`, `Organization`, `Connection` (`Live`, `Every 30 s`, `Not live`). Button 8,188,304,44, `panel` background, `down` text: `Sign out`. It opens a message (5.7): `log-out`, `Sign out of acme?`, `This display shows nothing until someone approves it again. Your checks keep running.`, `Cancel` / `Sign out` (`down_fill`). Wi-Fi is kept. Changing the server = sign out, then setup from the server step.
+**SolidPing.** Rows: `Server`, `Organization`, `Connection` (`Live`, `Every 30 s`, `Not live`). Card 8,132,304,52 like the one of the sound: `Show last contact`, off by default. Button 8,188,304,44, `panel` background, `down` text: `Sign out`. It opens a message (5.7): `log-out`, `Sign out of acme?`, `This display shows nothing until someone approves it again. Your checks keep running.`, `Cancel` / `Sign out` (`down_fill`). Wi-Fi is kept. Changing the server = sign out, then setup from the server step.
 
 **Updates.** Card 8,48,304,52 like the one of the sound: `Automatic`. Row `Version` at y 108. Below, `sm` `muted` 16,140,288: `Installed when nobody uses the display.` (nothing when not automatic), then the last result: `Looking for a new version…`, `This is the latest version.`, `Version 1.1.0 could not be installed.` (also when it was installed before and did not work), `No answer from the update site.` Button 8,188,304,44 `Update now`, hidden while it looks. A test build shows only `This build does not update itself. Install a new version over USB.`
 
@@ -367,6 +370,7 @@ One report at a time. One that could not be sent stays in memory, and is sent ag
 | Polling | socket refused for good (close code 4404, live updates disabled on the server): fetch every 30 s | `muted` dot, `Every 30 s · acme` | nothing |
 | Reconnecting | socket lost, `last_ok` < 60 s | dot and text `warn`, `Reconnecting · acme` | nothing |
 | **Not live** | `last_ok` ≥ 60 s | below | strip |
+| **Lost** | `last_ok` ≥ 3 min | the same in violet | the same strip in violet |
 | Not signed in | HTTP 401 or 403 on a request, or close code 4403 | message screen at once | message screen at once |
 
 The server pings every 25 s. Close the socket after 40 s of silence, reconnect after 1, 2, 5, 10, then every 30 s, and fetch everything on each connection and on `resync`. While the socket is down, also try a plain fetch every 30 s.
@@ -375,6 +379,10 @@ Not live, overview:
 - The top bar gets a `warn_tint` background 0,0,320,40. Icon 12,10 (`wifi-off` or `cloud-off`), text `sm` `warn` 40,11,196,18: `No Wi-Fi · 12 min old` or `No server · 12 min old`. The gear stays, in `warn`. The sound icon is hidden.
 - It was all clear: hero in `panel`, icon 64 `muted` (same as the bar), `xl` `Not live` at 108,56, then `sm` `muted` wrap 108,96,196,36 `Last update 12 min ago. All systems were operational.` Tiles show `–`.
 - There was a problem: same panels, but all in `panel` with numbers and icons `muted`, no border, second line `last known`.
+
+Lost: what is `warn` on `warn_tint` becomes `lost` on `lost_tint` (bar, gear, strip). The hero gets `lost_tint`, its icon and `Not live` in `lost`. The LED blinks (6.6).
+
+Last contact, when the setting is on: the seconds since `last_ok`, changed every second, until the display is not live. They go back to 0 at least every 25 s (30 s when polling): a number that moves proves that the display is alive, one that goes back to 0 that the server is. Only this label is drawn again. Off by default, because a number that changes all day draws the eye.
 
 Not live, lists and details: strip 0,212,320,28 `warn_tint`, icon 12,216, text `sm` `warn` 40,217,264,18 `Not live · data is 12 min old`. The scrolling area shrinks to h 168. Settings show no strip, since they show no monitoring data.
 
@@ -417,7 +425,7 @@ PWM scaled by the current screen brightness. First match wins:
 | Case | LED |
 |---|---|
 | Update being installed, no alert on screen | blue #0000FF, cyan #00FFFF, white #FFFFFF, 0.5 s each |
-| Not live, not signed in | violet #6000FF, 1 s on, 3 s off |
+| Connection lost (`last_ok` ≥ 3 min, or 3 min on the start screen without an answer), not signed in | violet #6000FF, 1 s on, 3 s off |
 | Alert on screen | tone, pulsing 1 s |
 | Incident not acknowledged | red #FF0000 / orange #FF5000, steady |
 | All acknowledged, or failing checks only | tone at 25% |
@@ -447,7 +455,7 @@ Organization `acme`, 128 checks unless stated.
 4. `overview-extreme`: 128 incidents, 1204 failing (`1k+`) of 3000.
 5. `overview-failing`: 0 incidents, 88 failing of 3000, 12 no data, first an 80-character name.
 6. `overview-no-data`: 0 incidents, 0 failing, 1 no data, 20 up. `overview-no-data-many`: 12 no data, 116 up. `check-no-data`, `checks-no-data`: what a tap on each opens.
-7. `overview-offline-clear`: No Wi-Fi, 12 min old, was all clear.
+7. `overview-heard`: the setting is on, heard 12 s ago. `overview-offline-short`: No server, 1 min old, yellow. `overview-offline-clear`: No Wi-Fi, 12 min old, was all clear.
 8. `overview-offline-incident`: No server, 4 min old, 3 incidents, 12 failing.
 9. `incidents-list`: 60 open, in this order: down, SLO burn, degraded (acknowledged), declared minor `Slow checkout for some customers` (acknowledged).
 10. `incident-detail`: #42 `Paris - Base de données`, `connect tcp 10.0.4.12:5432: connection refused after 3 attempts`, 7 failures.
