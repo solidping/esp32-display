@@ -5,7 +5,7 @@
 
 ### Features
 
-* choose how often the display looks for updates ([#30](https://github.com/solidping/esp32-display/issues/30)) ([97da920](https://github.com/solidping/esp32-display/commit/97da92079c3f56c15aa4f519131f61173297fc85))
+* Choose how often the display looks for updates. In Settings, Updates, "Automatic" now opens a list: when you ask, or every 1, 6, 12, 24 (default), 48 or 96 hours. It replaces the on/off switch: a display with automatic updates on keeps its daily look, and one with them off stays off ([#30](https://github.com/solidping/esp32-display/issues/30)) ([97da920](https://github.com/solidping/esp32-display/commit/97da92079c3f56c15aa4f519131f61173297fc85))
 
 ## [0.8.0](https://github.com/solidping/esp32-display/compare/v0.7.0...v0.8.0) (2026-12-30)
 
