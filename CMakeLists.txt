@@ -2,5 +2,5 @@ cmake_minimum_required(VERSION 3.22)
 
 include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 set(EXTRA_COMPONENT_DIRS ui)
-set(PROJECT_VER "0.8.0") # x-release-please-version
+set(PROJECT_VER "0.9.0") # x-release-please-version
 project(solidping-display)
