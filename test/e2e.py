@@ -391,10 +391,26 @@ def steps(console, api):
 
     updates(console)
 
+    # The frequency of the updates, in Settings, Updates.
+    check("looks for updates every day by default", console.status()["updateEveryHours"] == 24)
+    console.tap(300, 20)
+    time.sleep(0.5)
+    for _ in range(2):
+        console.swipe(160, 230, 160, 20)
+        time.sleep(1)
+    console.tap(160, 154)
+    time.sleep(0.5)
+    console.tap(160, 74)
+    time.sleep(0.5)
+    picture(console, "15-update-frequency")
+    console.tap(160, 174)
+    until("looks for updates every 12 hours", lambda: console.status()["updateEveryHours"] == 12)
+
     # What was set up survives a power cut.
     console.ask("restart", lambda line: "Calling app_main" in line)
     time.sleep(3)
     until("is live again after a restart", lambda: console.status()["link"] == "live")
+    check("keeps the frequency of the updates", console.status()["updateEveryHours"] == 12)
     server_version = api.version()
     check("knows the version of the server after a restart", console.status()["serverVersion"] == server_version)
     console.tap(300, 20)

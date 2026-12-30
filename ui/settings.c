@@ -21,6 +21,11 @@ static void setting(lv_obj_t *area, int *y, const char *symbol, const char *labe
     *y += 56;
 }
 
+static const char *update_frequency(char *out, size_t size, int every_h)
+{
+    return every_h == 0 ? tr(T_WHEN_YOU_ASK) : tr_count(out, size, T_EVERY_HOURS, every_h);
+}
+
 void page_settings(lv_obj_t *root)
 {
     const store_t *store = plat_store();
@@ -39,7 +44,7 @@ void page_settings(lv_obj_t *root)
     setting(area, &y, ICON_SERVER, "SolidPing", value, PAGE_SOLIDPING);
     const update_t *update = &store->update;
     setting(area, &y, ICON_REFRESH_CW, tr(T_UPDATES),
-            tr(!update->possible ? T_NOT_IN_BUILD : update->automatic ? T_AUTOMATIC : T_WHEN_YOU_ASK), PAGE_UPDATES);
+            update->possible ? update_frequency(value, sizeof(value), update->every_h) : tr(T_NOT_IN_BUILD), PAGE_UPDATES);
     snprintf(value, sizeof(value), tr(T_VERSION_N), plat_version());
     setting(area, &y, ICON_INFO, tr(T_ABOUT), value, PAGE_ABOUT);
     box(area, 0, y, 1, 4);
@@ -161,6 +166,20 @@ void page_brightness(lv_obj_t *root)
     range_card(root, 144, tr(T_DURING_INCIDENT), &incident, true);
 }
 
+// A line of a list where one is chosen.
+static lv_obj_t *choice(lv_obj_t *area, int *y, const char *label, bool chosen, lv_event_cb_t callback, int value)
+{
+    lv_obj_t *obj = panel(area, 8, *y, 304, 44, C_PANEL);
+    lv_obj_set_style_bg_color(obj, lv_color_hex(C_INPUT), LV_STATE_PRESSED);
+    text(obj, 12, 12, 248, 20, &font_md, C_FG, label);
+    if (chosen) {
+        icon(obj, 272, 12, C_PRIMARY, ICON_CHECK);
+    }
+    on_click(obj, callback, (void *)(intptr_t)value);
+    *y += 48;
+    return obj;
+}
+
 static void on_language(lv_event_t *event)
 {
     ui_prefs.language = (uint8_t)(intptr_t)lv_event_get_user_data(event);
@@ -178,14 +197,8 @@ void page_language(lv_obj_t *root)
     header(root, tr(T_LANGUAGE));
     lv_obj_t *area = scroll_area(root);
     int y = 0;
-    for (int i = 0; i < LANGUAGES; i++, y += 48) {
-        lv_obj_t *obj = panel(area, 8, y, 304, 44, C_PANEL);
-        lv_obj_set_style_bg_color(obj, lv_color_hex(C_INPUT), LV_STATE_PRESSED);
-        text(obj, 12, 12, 248, 20, &font_md, C_FG, lang_name(i));
-        if (i == ui_prefs.language && ui_page() == PAGE_LANGUAGE) {
-            icon(obj, 272, 12, C_PRIMARY, ICON_CHECK);
-        }
-        on_click(obj, on_language, (void *)(intptr_t)i);
+    for (int i = 0; i < LANGUAGES; i++) {
+        choice(area, &y, lang_name(i), i == ui_prefs.language && ui_page() == PAGE_LANGUAGE, on_language, i);
     }
     box(area, 0, y, 1, 4);
 }
@@ -250,10 +263,30 @@ void page_sign_out(lv_obj_t *root)
     button(root, 164, 188, 148, 44, BUTTON_DANGER, tr(T_SIGN_OUT), on_sign_out, NULL);
 }
 
-static void on_automatic_updates(lv_event_t *event)
+static void on_update_frequency(lv_event_t *event)
 {
-    plat_set_automatic_updates(!plat_store()->update.automatic);
-    ui_redraw();
+    plat_set_update_frequency((int)(intptr_t)lv_event_get_user_data(event));
+    ui_back();
+}
+
+void page_update_frequency(lv_obj_t *root)
+{
+    static const uint8_t hours[] = {0, 1, 6, 12, 24, 48, 96};
+    char value[64];
+    header(root, tr(T_AUTOMATIC));
+    lv_obj_t *area = scroll_area(root);
+    lv_obj_t *chosen = NULL;
+    int y = 0;
+    for (size_t i = 0; i < sizeof(hours); i++) {
+        bool is_chosen = hours[i] == plat_store()->update.every_h;
+        lv_obj_t *obj = choice(area, &y, update_frequency(value, sizeof(value), hours[i]), is_chosen,
+                               on_update_frequency, hours[i]);
+        chosen = is_chosen ? obj : chosen;
+    }
+    box(area, 0, y, 1, 4);
+    if (chosen != NULL) {
+        lv_obj_scroll_to_view(chosen, LV_ANIM_OFF);
+    }
 }
 
 static void on_update(lv_event_t *event)
@@ -271,12 +304,14 @@ void page_updates(lv_obj_t *root)
         paragraph(root, 16, 56, 288, 3, &font_md, C_MUTED, tr(T_NO_UPDATES_TEXT));
         return;
     }
-    switch_card(root, 48, tr(T_AUTOMATIC), update->automatic, on_automatic_updates);
-    int y = 108;
+    int y = 48;
+    setting(root, &y, ICON_CLOCK, tr(T_AUTOMATIC), update_frequency(value, sizeof(value), update->every_h),
+            PAGE_UPDATE_FREQUENCY);
+    y = 108;
     info(root, &y, tr(T_VERSION), plat_version());
     switch (update->step) {
     case STEP_IDLE:
-        snprintf(value, sizeof(value), "%s", update->automatic ? tr(T_WHEN_UNUSED) : "");
+        snprintf(value, sizeof(value), "%s", update->every_h != 0 ? tr(T_WHEN_UNUSED) : "");
         break;
     case STEP_RUNNING:
         snprintf(value, sizeof(value), "%s", tr(T_LOOKING_FOR_VERSION));

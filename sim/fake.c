@@ -96,7 +96,7 @@ void fake_connected(void)
         .online = true,
         .rssi = -52,
         .address = "192.168.1.42",
-        .update = {.possible = true, .automatic = true},
+        .update = {.possible = true, .every_h = 24},
         .server = "https://solidping.io",
         .server_version = "0.70.0",
         .signed_in = true,

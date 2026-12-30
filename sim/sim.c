@@ -51,7 +51,7 @@ void plat_ask_access(void) {}
 void plat_ask_access_cancel(void) {}
 void plat_sign_out(void) {}
 void plat_update(void) { fake_store.update.step = STEP_RUNNING; }
-void plat_set_automatic_updates(bool on) { fake_store.update.automatic = on; }
+void plat_set_update_frequency(int every_h) { fake_store.update.every_h = every_h; }
 void plat_open_check(const char *uid) {}
 
 void plat_report(report_reason_t reason)
@@ -365,6 +365,18 @@ static void settings_solidping(void) { open_settings(4); }
 static void settings_updates(void) { open_settings(5); }
 static void settings_about(void) { open_settings(6); }
 
+static void update_frequency(void)
+{
+    settings_updates();
+    tap(160, 74);
+}
+
+static void update_frequency_top(void)
+{
+    update_frequency();
+    drag(160, 80, 230);
+}
+
 static void settings_solidping_heard(void)
 {
     open_settings(4);
@@ -582,17 +594,17 @@ static void settings_offline(void)
     not_live(false, 3);
 }
 
-static void updates(step_t step, bool automatic, bool possible)
+static void updates(step_t step, int every_h, bool possible)
 {
     settings_updates();
-    fake_store.update = (update_t){.possible = possible, .automatic = automatic, .step = step, .version = "1.1.0"};
+    fake_store.update = (update_t){.possible = possible, .every_h = every_h, .step = step, .version = "1.1.0"};
 }
 
-static void updates_manual(void) { updates(STEP_RUNNING, false, true); }
-static void updates_latest(void) { updates(STEP_DONE, true, true); }
-static void updates_refused(void) { updates(STEP_REFUSED, true, true); }
-static void updates_no_answer(void) { updates(STEP_NO_ANSWER, true, true); }
-static void updates_never(void) { updates(STEP_IDLE, true, false); }
+static void updates_manual(void) { updates(STEP_RUNNING, 0, true); }
+static void updates_latest(void) { updates(STEP_DONE, 1, true); }
+static void updates_refused(void) { updates(STEP_REFUSED, 48, true); }
+static void updates_no_answer(void) { updates(STEP_NO_ANSWER, 96, true); }
+static void updates_never(void) { updates(STEP_IDLE, 24, false); }
 
 static void settings_never(void)
 {
@@ -731,6 +743,7 @@ static const struct {
     {"settings-solidping-heard", settings_solidping_heard},
     {"settings-sign-out", sign_out},
     {"settings-updates", settings_updates},
+    {"settings-update-frequency", update_frequency},
     {"settings-about", settings_about},
     {"updating", updating},
     {"boot", boot},
@@ -767,6 +780,7 @@ static const struct {
     {"settings-offline", settings_offline},
     {"settings-never", settings_never},
     {"settings-manual", settings_manual},
+    {"update-frequency-top", update_frequency_top},
     {"updates-manual", updates_manual},
     {"updates-latest", updates_latest},
     {"updates-refused", updates_refused},
@@ -1032,6 +1046,25 @@ static void check_heard(void)
     expect_that("then the light of a lost connection", blinks_violet());
 }
 
+static void check_update_frequency(void)
+{
+    start();
+    update_frequency();
+    expect("the frequency of the updates", PAGE_UPDATE_FREQUENCY);
+    drag(160, 220, 60);
+    tap(160, 210);
+    expect("a choice returns to the updates", PAGE_UPDATES);
+    expect_that("the last one is 96 hours", fake_store.update.every_h == 96 && shows(lv_screen_active(), "Every 96 hours"));
+    tap(160, 74);
+    drag(160, 80, 230);
+    tap(160, 114);
+    expect_that("the second one is an hour", fake_store.update.every_h == 1 && shows(lv_screen_active(), "Every hour"));
+    tap(160, 74);
+    drag(160, 80, 230);
+    tap(160, 66);
+    expect_that("the first one turns them off", fake_store.update.every_h == 0 && shows(lv_screen_active(), "When you ask"));
+}
+
 static void check_language(void)
 {
     start();
@@ -1217,7 +1250,7 @@ static const struct {
     const char *name;
     void (*run)(void);
 } CHECKS[] = {
-    {"quick taps", check_quick_taps}, {"language", check_language}, {"last contact", check_heard}, {"a check without data", check_silent},
+    {"quick taps", check_quick_taps}, {"language", check_language}, {"update frequency", check_update_frequency}, {"last contact", check_heard}, {"a check without data", check_silent},
     {"two fingers: the hold", check_hold}, {"report", check_report},
     {"report, signed out", check_signed_out}, {"report, access lost", check_access_lost},
     {"report, password", check_password}, {"report, approval", check_approve},

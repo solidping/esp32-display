@@ -250,7 +250,7 @@ Header `Settings`. List like 5.2, rows h 52: icon rel 12,16 `muted`; label `md` 
 | `Language` | `English` |
 | `Wi-Fi` | `acme-office` |
 | `SolidPing` | `solidping.io · acme` |
-| `Updates` | `Automatic` / `When you ask` / `Not in this build` |
+| `Updates` | `Every 24 hours` / `When you ask` / `Not in this build` |
 | `About` | `Version 1.0.0` |
 
 **Sound.** Card 8,48,304,52: `Sound` `md` at x 20, switch 248,60,52,28; the whole card toggles. Card 8,104,304,88: `Level` at 20,114, value `50%` right-aligned to 300,114; slider track 24,158,272,8, knob 28 px, touch band 44 px (`lv_obj_set_ext_click_area` 18). Off: slider card at 40% opacity and inert. Note `sm` `muted` 16,200,288,18: `Played once when you let go of the slider.`
@@ -263,7 +263,7 @@ Header `Settings`. List like 5.2, rows h 52: icon rel 12,16 `muted`; label `md` 
 
 **SolidPing.** Rows: `Server`, `Organization`, `Connection` (`Live`, `Every 30 s`, `Not live`). Card 8,132,304,52 like the one of the sound: `Show last contact`, off by default. Button 8,188,304,44, `panel` background, `down` text: `Sign out`. It opens a message (5.7): `log-out`, `Sign out of acme?`, `This display shows nothing until someone approves it again. Your checks keep running.`, `Cancel` / `Sign out` (`down_fill`). Wi-Fi is kept. Changing the server = sign out, then setup from the server step.
 
-**Updates.** Card 8,48,304,52 like the one of the sound: `Automatic`. Row `Version` at y 108. Below, `sm` `muted` 16,140,288: `Installed when nobody uses the display.` (nothing when not automatic), then the last result: `Looking for a new version…`, `This is the latest version.`, `Version 1.1.0 could not be installed.` (also when it was installed before and did not work), `No answer from the update site.` Button 8,188,304,44 `Update now`, hidden while it looks. A test build shows only `This build does not update itself. Install a new version over USB.`
+**Updates.** A line of the list above at 8,48: `clock`, `Automatic`, value `Every 24 hours`. It opens a list like the one of the languages: `When you ask`, `Every hour`, `Every 6 hours`, 12, 24 (default), 48, 96, scrolled to the current one. A touch applies it, saves it and goes back. Row `Version` at y 108. Below, `sm` `muted` 16,140,288: `Installed when nobody uses the display.` (nothing when not automatic), then the last result: `Looking for a new version…`, `This is the latest version.`, `Version 1.1.0 could not be installed.` (also when it was installed before and did not work), `No answer from the update site.` Button 8,188,304,44 `Update now`, hidden while it looks. A test build shows only `This build does not update itself. Install a new version over USB.`
 
 **About.** Logo 48x48 at 16,52; `SolidPing display` `lg` 76,54; under it, at 76,80, its name on the network, `sm` muted
 (`solidping-display-fnk0104-a71c`), to find it in the list of a router. Rows from y 108: `Version`, `Address`, `Uptime`, `Free memory` (`5.1 MB`), `Server version`. Scrolls.

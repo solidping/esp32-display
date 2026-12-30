@@ -25,6 +25,7 @@ typedef enum {
     PAGE_SOLIDPING,
     PAGE_SIGN_OUT,
     PAGE_UPDATES,
+    PAGE_UPDATE_FREQUENCY,
     PAGE_ABOUT,
     PAGE_REPORT,      // a problem with the display, over any page
     PAGE_REPORT_SENT, // what became of it
@@ -57,6 +58,7 @@ void page_wifi(lv_obj_t *root);
 void page_solidping(lv_obj_t *root);
 void page_sign_out(lv_obj_t *root);
 void page_updates(lv_obj_t *root);
+void page_update_frequency(lv_obj_t *root);
 void page_about(lv_obj_t *root);
 void page_report(lv_obj_t *root);
 void page_report_sent(lv_obj_t *root);

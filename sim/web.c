@@ -78,7 +78,7 @@ void plat_update(void)
     answer_in(1000, UPDATE_FOUND);
 }
 
-void plat_set_automatic_updates(bool on) { fake_store.update.automatic = on; }
+void plat_set_update_frequency(int every_h) { fake_store.update.every_h = every_h; }
 void plat_sign_out(void) { fake_store.signed_in = fake_store.loaded = false; }
 
 void plat_report(report_reason_t reason)

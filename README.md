@@ -73,13 +73,14 @@ restarts first.
 
 ## Updates
 
-Five minutes after its start, then every day, the display looks for a new release on
+Five minutes after its start, then every day or as often as you choose, the display looks for a new release on
 <https://esp32-display.solidping.io>. It installs it when nobody has touched the screen for a minute, in its second
 application slot, and restarts. The screen shows the progress, and the light behind the display goes blue, cyan, white.
 A new version that cannot look for updates itself within 10 minutes, or that restarts before it did, is given up: the
 display goes back to the previous version and waits for the next release.
 
-Settings, Updates turns this off, and looks at once with "Update now". Updates are signed (Ed25519): the display refuses
+Settings, Updates sets how often: every hour, 6, 12, 24, 48 or 96 hours, up to a quarter longer so that all displays do not
+ask at the same time, or only when you ask. "Update now" looks at once. Updates are signed (Ed25519): the display refuses
 a file that the release key did not sign, for its model and its version.
 
 ## Develop
