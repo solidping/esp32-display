@@ -363,6 +363,22 @@ def steps(console, api):
     time.sleep(0.5)
     display.tap(300, 20)
     settings = picture(display, "09-settings")
+
+    # The frequency of the updates, in Settings, Updates.
+    check("looks for updates every day by default", display.status()["updateEveryHours"] == 24)
+    for _ in range(2):
+        display.swipe(160, 230, 160, 20)
+        time.sleep(1)
+    display.tap(160, 154)
+    time.sleep(0.5)
+    display.tap(160, 74)
+    time.sleep(0.5)
+    picture(display, "09-update-frequency")
+    display.tap(160, 174)
+    until("looks for updates every 12 hours", lambda: display.status()["updateEveryHours"] == 12)
+    time.sleep(0.5)
+    display.tap(20, 20)
+    time.sleep(0.5)
     display.tap(20, 20)
     time.sleep(0.5)
     display.tap(160, 200)
@@ -390,21 +406,6 @@ def steps(console, api):
     until("forgets a resolved incident", lambda: display.status()["openIncidents"] == api.open_incidents(), 5)
 
     updates(console)
-
-    # The frequency of the updates, in Settings, Updates.
-    check("looks for updates every day by default", console.status()["updateEveryHours"] == 24)
-    console.tap(300, 20)
-    time.sleep(0.5)
-    for _ in range(2):
-        console.swipe(160, 230, 160, 20)
-        time.sleep(1)
-    console.tap(160, 154)
-    time.sleep(0.5)
-    console.tap(160, 74)
-    time.sleep(0.5)
-    picture(console, "15-update-frequency")
-    console.tap(160, 174)
-    until("looks for updates every 12 hours", lambda: console.status()["updateEveryHours"] == 12)
 
     # What was set up survives a power cut.
     console.ask("restart", lambda line: "Calling app_main" in line)
