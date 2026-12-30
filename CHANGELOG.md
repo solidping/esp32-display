@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.0](https://github.com/solidping/esp32-display/compare/v0.7.0...v0.8.0) (2026-12-30)
+
+
+### Features
+
+* **ui:** show the last contact with the server, and a lost connection in violet ([#28](https://github.com/solidping/esp32-display/issues/28)) ([6233729](https://github.com/solidping/esp32-display/commit/62337298a698abdc4d06178d4116c598c072ffc9))
+
 ## [0.7.0](https://github.com/solidping/esp32-display/compare/v0.6.0...v0.7.0) (2026-12-29)
 
 
