@@ -8,6 +8,7 @@
 #define TICK_MS 40
 #define DURATIONS_MS 15000 // how often the "12 min" of a page are computed again
 #define STALE_MS 60000
+#define LOST_MS 180000 // the message turns violet and the light blinks
 #define IDLE_MS 120000
 #define IDLE_TYPING_MS 300000
 #define DEPTH_MAX 10
@@ -72,6 +73,7 @@ static bool s_dirty;
 static bool s_now; // draw without waiting for the finger to be away for a while
 static unsigned s_seen; // version of the store on screen
 static bool s_was_stale;
+static bool s_was_lost;
 static int64_t s_drawn_ms;
 static int64_t s_entered_ms; // when the page was opened
 static int64_t s_busy_until_ms;
@@ -201,6 +203,11 @@ bool ui_stale(void)
     return store->loaded && plat_uptime_ms() - store->heard_ms >= STALE_MS;
 }
 
+bool ui_lost(void)
+{
+    return ui_stale() && plat_uptime_ms() - plat_store()->heard_ms >= LOST_MS;
+}
+
 char *ui_age(char *out, size_t size)
 {
     return text_duration(out, size, (plat_uptime_ms() - plat_store()->heard_ms) / 1000);
@@ -262,12 +269,13 @@ void stale_strip(lv_obj_t *root)
         return;
     }
     lv_obj_t *strip = box(root, 0, 212, 320, 28);
-    set_fill(strip, C_WARN_TINT);
-    icon(strip, 12, 4, C_WARN, plat_store()->online ? ICON_CLOUD_OFF : ICON_WIFI_OFF);
+    uint32_t color = ui_lost() ? C_LOST : C_WARN;
+    set_fill(strip, ui_lost() ? C_LOST_TINT : C_WARN_TINT);
+    icon(strip, 12, 4, color, plat_store()->online ? ICON_CLOUD_OFF : ICON_WIFI_OFF);
     char age[24];
     char value[64];
     snprintf(value, sizeof(value), tr(T_DATA_OLD), ui_age(age, sizeof(age)));
-    text(strip, 40, 0, 264, 28, &font_sm, C_WARN, value);
+    text(strip, 40, 0, 264, 28, &font_sm, color, value);
 }
 
 // The first row in view, which must not move when rows come and go above it.
@@ -303,6 +311,7 @@ static void draw(void)
     s_moved = s_dirty = s_now = false;
     s_drawn_ms = plat_uptime_ms();
     s_was_stale = ui_stale();
+    s_was_lost = ui_lost();
     PAGE[ui_page()].draw(root);
     // LVGL places the new objects at the next refresh. A finger read before that would fall through them.
     lv_obj_update_layout(root);
@@ -441,12 +450,15 @@ uint32_t ui_update_color(void)
 static void drive_led(const store_t *store, int64_t now)
 {
     uint32_t color = 0;
+    uint32_t blink = now / 1000 % 4 == 0 ? LED_VIOLET : 0;
     if (ui_page() == PAGE_INSTALLING && !alert_is_open()) {
         color = ui_update_color();
-    } else if (ui_page() >= PAGE_NETWORKS || ui_page() == PAGE_BOOT) {
+    } else if (ui_page() == PAGE_BOOT) { // switched on while the server does not answer
+        color = store->signed_in && ui_page_age_ms() >= LOST_MS ? blink : 0;
+    } else if (ui_page() >= PAGE_NETWORKS) {
         color = 0;
-    } else if (store->access_lost || ui_stale()) {
-        color = now / 1000 % 4 == 0 ? LED_VIOLET : 0;
+    } else if (store->access_lost || ui_lost()) {
+        color = blink;
     } else if (alert_is_open()) {
         int wave = LV_ABS((int)(now % 1000) - 500); // 500 to 0 to 500
         color = scaled(alert_color() == C_DOWN ? LED_RED : LED_ORANGE, 10 + 90 * wave / 500);
@@ -496,7 +508,7 @@ static void tick(lv_timer_t *timer)
             alert_board(&store->board);
         }
     }
-    s_dirty |= PAGE[ui_page()].follows && (now - s_drawn_ms >= DURATIONS_MS || ui_stale() != s_was_stale);
+    s_dirty |= PAGE[ui_page()].follows && (now - s_drawn_ms >= DURATIONS_MS || ui_stale() != s_was_stale || ui_lost() != s_was_lost);
     if (ui_page() == PAGE_INSTALLING && update_phase(now) != update_phase(s_drawn_ms)) {
         s_now = true;
     }
@@ -511,6 +523,7 @@ static void tick(lv_timer_t *timer)
         }
         draw();
     }
+    overview_tick();
     drive_backlight(store, now);
     drive_led(store, now);
     if (s_save_at_ms != 0 && now >= s_save_at_ms) {

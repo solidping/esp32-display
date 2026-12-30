@@ -92,6 +92,7 @@ void ui_try_brightness(int percent); // shows it while its slider moves. 0: rele
 uint32_t ui_update_color(void); // of the light and of the page during an update: changes twice a second
 
 bool ui_stale(void);                      // the data is too old to be trusted
+bool ui_lost(void);                       // for so long that the connection counts as lost
 char *ui_age(char *out, size_t size);     // of the data: "12 min"
 char *ui_since(char *out, size_t size, int64_t time); // text_duration since then
 
@@ -103,6 +104,7 @@ lv_obj_t *scroll_area(lv_obj_t *root); // under the header. Its position survive
 void scroll_row(lv_obj_t *row, const char *uid); // keeps this row in place when others come and go above it
 const char *scroll_row_uid(lv_obj_t *row);
 void stale_strip(lv_obj_t *root);
+void overview_tick(void); // counts the seconds since the server was last heard
 // A page with one big icon, or a spinner without one. The second button is the main one; without label: no button.
 void message(lv_obj_t *root, const char *symbol, const char *title, const char *details);
 void message_buttons(lv_obj_t *root, const char *left, lv_event_cb_t on_left, const char *right, lv_event_cb_t on_right);

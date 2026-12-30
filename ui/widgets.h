@@ -30,6 +30,8 @@ LV_IMAGE_DECLARE(logo);
 #define C_DEGRADED_TINT 0x392418
 #define C_WARN 0xf7c763
 #define C_WARN_TINT 0x312c10
+#define C_LOST 0xb58aff
+#define C_LOST_TINT 0x211442
 #define C_OK 0x42ba52
 #define C_OK_TINT 0x102418
 #define C_WHITE 0xffffff

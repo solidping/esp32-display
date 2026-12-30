@@ -171,6 +171,7 @@ typedef struct {
     uint8_t brightness;          // 5 to 100
     uint8_t brightness_incident; // while an incident is open
     uint8_t language;            // language_t
+    bool show_heard;             // the time since the server was last heard, on the overview
     // New fields go at the end: a display keeps what an older firmware saved.
 } prefs_t;
 
