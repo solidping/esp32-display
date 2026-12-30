@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.0](https://github.com/solidping/esp32-display/compare/v0.9.0...v0.10.0) (2026-12-30)
+
+
+### Features
+
+* alert when the connection is lost ([#32](https://github.com/solidping/esp32-display/issues/32)) ([51730eb](https://github.com/solidping/esp32-display/commit/51730ebfd31bb453305a69afe2f50e12b86a52a2))
+
 ## [0.9.0](https://github.com/solidping/esp32-display/compare/v0.8.0...v0.9.0) (2026-12-30)
 
 
