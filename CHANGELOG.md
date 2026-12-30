@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.0](https://github.com/solidping/esp32-display/compare/v0.9.0...v0.10.0) (2026-12-30)
+
+
+### Features
+
+* The display calls for attention as soon as the connection is lost. After 60 s without news from the server, it plays a new sound once, goes to the brightness of an incident until the server is heard again, and the light behind it blinks yellow, then violet after 3 minutes as before. The sound follows the sound switch and the volume of the settings ([#32](https://github.com/solidping/esp32-display/issues/32)) ([51730eb](https://github.com/solidping/esp32-display/commit/51730ebfd31bb453305a69afe2f50e12b86a52a2))
+
 ## [0.9.0](https://github.com/solidping/esp32-display/compare/v0.8.0...v0.9.0) (2026-12-30)
 
 
