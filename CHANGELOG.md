@@ -1,11 +1,18 @@
 # Changelog
 
+## [0.8.0](https://github.com/solidping/esp32-display/compare/v0.7.0...v0.8.0) (2026-12-30)
+
+
+### Features
+
+* A lost connection is easier to see. After 3 minutes without news from the server, the message turns violet on every page that shows monitoring data, and the light behind the display blinks violet. The yellow warning after 60 s stays, and the light now waits for the 3 minutes too. A display switched on while the server does not answer also blinks after 3 minutes. A new setting, Settings, SolidPing, Show last contact, off by default, shows in the top bar of the overview the seconds since the server was last heard ([#28](https://github.com/solidping/esp32-display/issues/28)) ([6233729](https://github.com/solidping/esp32-display/commit/62337298a698abdc4d06178d4116c598c072ffc9))
+
 ## [0.7.0](https://github.com/solidping/esp32-display/compare/v0.6.0...v0.7.0) (2026-12-29)
 
 
 ### Features
 
-* The display speaks seven languages: English, French, German, Spanish, Italian, Portuguese (Brazil) and Polish. A new display asks for the language first. A display already in use stays in English until you change it in Settings, Language ([#24](https://github.com/solidping/esp32-display/issues/24)) ([f3cb402](https://github.com/solidping/esp32-display/commit/f3cb402a860d7fb5f8aa3aa3158d1c1c06d58486))
+* The display speaks eight languages: English, French, German, Spanish, Italian, Portuguese (Brazil), Polish and Dutch. A new display asks for the language first. A display already in use stays in English until you change it in Settings, Language ([#24](https://github.com/solidping/esp32-display/issues/24), [#27](https://github.com/solidping/esp32-display/issues/27)) ([f3cb402](https://github.com/solidping/esp32-display/commit/f3cb402a860d7fb5f8aa3aa3158d1c1c06d58486), [966312c](https://github.com/solidping/esp32-display/commit/966312c69815845102fbc6ac0dde26e9c594b7b1))
 * When a check stops reporting, the overview names it and says for how long there has been no data. Touch it to open the check, or the list when several are silent. The page of the check says how often it should run, and whether its agent is offline ([#25](https://github.com/solidping/esp32-display/issues/25)) ([966312c](https://github.com/solidping/esp32-display/commit/966312c69815845102fbc6ac0dde26e9c594b7b1))
 
 ## [0.6.0](https://github.com/solidping/esp32-display/compare/v0.5.0...v0.6.0) (2026-12-29)
