@@ -12,12 +12,13 @@ enum { WOOD, GLASS };
 
 // Notes: time in steps, MIDI number, voice, level in percent. Then END and the length in steps.
 // The signature: G4 D5 G5 for "so-lid-ping", then B5, the answer, and its echo.
-// G5 D5 B flat 4: minor, it is down. G5 C6: not settled. A small speaker plays little below 500 Hz.
+// G5 D5 B flat 4: minor, it is down. G5 C6: not settled. B5 G5 D5: the signature backwards, the connection is lost. A small speaker plays little below 500 Hz.
 static const uint8_t SIGNATURE[] = {0, 67, WOOD, 80, 2, 74, WOOD, 75, 4, 79, GLASS, 80,
                                     8, 83, GLASS, 55, 12, 83, GLASS, 14, END, 24};
 static const uint8_t DOWN[] = {0, 79, WOOD, 85, 1, 74, WOOD, 90, 2, 70, WOOD, 100, END, 12};
 static const uint8_t DEGRADED[] = {0, 79, WOOD, 80, 2, 84, WOOD, 85, END, 10};
-static const uint8_t *const SCORES[] = {SIGNATURE, DOWN, DEGRADED};
+static const uint8_t LOST[] = {0, 83, GLASS, 75, 2, 79, GLASS, 80, 4, 74, GLASS, 90, END, 16};
+static const uint8_t *const SCORES[] = {SIGNATURE, DOWN, DEGRADED, LOST};
 
 // Per voice: frequency ratio, level, decay per second.
 static const float VOICES[][PARTIALS_PER_NOTE][3] = {

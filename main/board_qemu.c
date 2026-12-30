@@ -47,6 +47,7 @@ void board_led(uint32_t rgb)
 
 void board_play(sound_t sound, int volume)
 {
-    static const char *const NAMES[] = {[SOUND_RED] = "red", [SOUND_ORANGE] = "orange", [SOUND_START] = "start"};
+    static const char *const NAMES[] = {
+        [SOUND_RED] = "red", [SOUND_ORANGE] = "orange", [SOUND_START] = "start", [SOUND_LOST] = "lost"};
     ESP_LOGI(TAG, "%s sound at %d%%", NAMES[sound], volume);
 }

@@ -14,7 +14,7 @@
 
 IMPORT(js_backlight) void js_backlight(int percent, int ramp_ms);
 IMPORT(js_led) void js_led(int rgb);
-IMPORT(js_play) void js_play(int red, int volume);
+IMPORT(js_play) void js_play(int sound, int volume);
 
 static uint16_t s_screen[240][320];
 static double s_ms;
@@ -39,7 +39,7 @@ int64_t plat_uptime_ms(void) { return (int64_t)s_ms; }
 int64_t plat_time(void) { return time(NULL); }
 void plat_backlight(int percent, int ramp_ms) { js_backlight(percent, ramp_ms); }
 void plat_led(uint32_t rgb) { js_led((int)rgb); }
-void plat_play(sound_t sound, int volume) { js_play(sound == SOUND_RED, volume); }
+void plat_play(sound_t sound, int volume) { js_play(sound, volume); }
 void plat_save_prefs(const prefs_t *prefs) {}
 
 void plat_scan(void)

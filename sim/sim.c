@@ -33,6 +33,7 @@ static int s_fingers = 1; // down when s_pressed
 static int s_reports;
 static int s_backlight;
 static uint32_t s_light;
+static int s_sounds; // of a lost connection
 static report_reason_t s_reason;
 
 // Platform
@@ -41,7 +42,7 @@ int64_t plat_uptime_ms(void) { return s_ms; }
 int64_t plat_time(void) { return NOW; }
 void plat_backlight(int percent, int ramp_ms) { s_backlight = percent; }
 void plat_led(uint32_t rgb) { s_light = rgb; }
-void plat_play(sound_t sound, int volume) {}
+void plat_play(sound_t sound, int volume) { s_sounds += sound == SOUND_LOST; }
 void plat_save_prefs(const prefs_t *prefs) {}
 void plat_scan(void) { fake_store.scan = s_scan_takes_time ? STEP_RUNNING : fake_store.scan; }
 void plat_join(const char *ssid, const char *password) {}
@@ -977,18 +978,24 @@ static void expect_that(const char *what, bool condition)
     }
 }
 
+static bool is_violet(int red, int green, int blue) { return red > 0 && green == 0 && blue > red; }
+static bool is_yellow(int red, int green, int blue) { return green > red / 2 && red > green && blue == 0; }
+
 // Whether the light shows this colour at some time, and is off at another, in the 4 s of a blink.
-static bool blinks_violet(void)
+static bool blinks(bool is_colour(int red, int green, int blue))
 {
     bool on = false;
     bool off = false;
     for (int i = 0; i < 40; i++) {
         run(100);
-        on |= (s_light >> 16) > 0 && (s_light >> 8 & 0xff) == 0 && (s_light & 0xff) > (s_light >> 16);
+        on |= is_colour(s_light >> 16, s_light >> 8 & 0xff, s_light & 0xff);
         off |= s_light == 0;
     }
     return on && off;
 }
+
+static bool blinks_violet(void) { return blinks(is_violet); }
+static bool blinks_yellow(void) { return blinks(is_yellow); }
 
 static bool shows(lv_obj_t *obj, const char *value)
 {
@@ -1003,7 +1010,8 @@ static bool shows(lv_obj_t *obj, const char *value)
     return false;
 }
 
-// The seconds since the server was last heard, a setting, and the light of a lost connection.
+// The seconds since the server was last heard, a setting, then the sound, the brightness and the light of a lost
+// connection.
 static void check_heard(void)
 {
     start();
@@ -1028,15 +1036,32 @@ static void check_heard(void)
     run(100);
     expect_that("from 0 when the server is heard", shows(lv_screen_active(), "0 s"));
 
-    run(61000);
+    run(50000);
+    expect_that("nothing before 60 s", s_sounds == 0 && s_light == 0 && s_backlight == ui_prefs.brightness);
+    run(11000);
     expect_that("not live after 60 s", ui_stale() && !ui_lost() && shows(lv_screen_active(), "Not live"));
-    expect_that("without the light", s_light == 0 && !blinks_violet());
+    expect_that("with a sound", s_sounds == 1);
+    expect_that("the brightness of an incident", s_backlight == ui_prefs.brightness_incident);
+    expect_that("and a yellow light", blinks_yellow() && !blinks_violet());
+    tap(295, 20);
+    ui_open(PAGE_NETWORKS, NULL);
+    run(1000);
+    expect_that("not while someone sets up the network", s_backlight == ui_prefs.brightness && s_light == 0);
+    ui_home(PAGE_OVERVIEW);
     run(120000);
     expect_that("lost after 3 minutes", ui_lost());
-    expect_that("the light blinks", blinks_violet());
+    expect_that("the light is violet", blinks_violet() && !blinks_yellow());
+    expect_that("without another sound", s_sounds == 1);
     fake_store.heard_ms = plat_uptime_ms();
     run(1000);
-    expect_that("until the server is heard", !ui_stale() && !blinks_violet());
+    expect_that("until the server is heard", !ui_stale() && !blinks_violet() && s_backlight == ui_prefs.brightness);
+    ui_prefs.sound = false;
+    run(62000);
+    expect_that("no sound when it is off", ui_stale() && s_sounds == 1);
+    fake_store.heard_ms = plat_uptime_ms();
+    ui_prefs.sound = true;
+    run(62000);
+    expect_that("a sound for the next loss", s_sounds == 2);
 
     fake_store.loaded = false;
     ui_home(PAGE_BOOT);

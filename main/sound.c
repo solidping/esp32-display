@@ -95,7 +95,8 @@ static void play_chime(chime_t sound)
 static void run(void *arg)
 {
     static const chime_t CHIMES[] = {
-        [SOUND_RED] = CHIME_DOWN, [SOUND_ORANGE] = CHIME_DEGRADED, [SOUND_START] = CHIME_SIGNATURE};
+        [SOUND_RED] = CHIME_DOWN, [SOUND_ORANGE] = CHIME_DEGRADED,
+        [SOUND_START] = CHIME_SIGNATURE, [SOUND_LOST] = CHIME_LOST};
     request_t request;
     while (true) {
         xQueueReceive(s_requests, &request, portMAX_DELAY);
