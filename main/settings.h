@@ -1,6 +1,7 @@
 #pragma once
 
 #include <stdbool.h>
+#include <stdint.h>
 
 #include "store.h"
 
@@ -14,6 +15,7 @@ typedef struct {
     char token[TOKEN_SIZE]; // empty: not signed in
     char org_name[80];
     bool manual_updates;
+    uint8_t update_every_h; // 0: the default, every day. manual_updates turns them off.
     // New fields go at the end, and 0 must be their default: a display keeps the settings an older firmware saved.
 } settings_t;
 

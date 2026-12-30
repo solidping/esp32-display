@@ -258,6 +258,9 @@ S(T_AUTOMATIC, "Automatic", "Automatiques", "Automatisch", "Automáticas", "Auto
   "Automatisch")
 S(T_WHEN_YOU_ASK, "When you ask", "À la demande", "Auf Anfrage", "A petición", "Su richiesta", "Quando você pedir",
   "Na żądanie", "Op verzoek")
+S(T_EVERY_HOURS, "Every hour|Every %d hours", "Toutes les heures|Toutes les %d heures", "Jede Stunde|Alle %d Stunden",
+  "Cada hora|Cada %d horas", "Ogni ora|Ogni %d ore", "A cada hora|A cada %d horas",
+  "Co godzinę|Co %d godziny|Co %d godzin", "Elk uur|Elke %d uur")
 S(T_NOT_IN_BUILD, "Not in this build", "Pas dans cette version", "Nicht in dieser Version", "No en esta versión",
   "Non in questa versione", "Não nesta versão", "Nie w tej wersji", "Niet in deze versie")
 S(T_NO_UPDATES_TEXT, "This build does not update itself. Install a new version over USB.",

@@ -30,4 +30,4 @@ Firmware (C, ESP-IDF, LVGL) of a status display for SolidPing (`../solidping`). 
 
 - `make build`, `make screens` (look at the PNG of every screen you change), `make test-unit`, `make test`. Need Docker, except `screens` and `test-unit`.
 - `make build BOARD=qemu && test/qemu.sh`, then `scripts/remote.py` (console: port 8073, network: `http://127.0.0.1:8072`) to drive the emulator by hand.
-- Releasing: merge the `chore(release): vX.Y.Z` PR of release-please. Every display in use installs that version within a day, so try it on a real one first. Never set the version by hand.
+- Releasing: merge the `chore(release): vX.Y.Z` PR of release-please. Every display in use installs that version within a day by default, so try it on a real one first. Never set the version by hand.

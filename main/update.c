@@ -24,8 +24,9 @@
 #include "settings.h"
 #include "state.h"
 
-#define DAY_S (24 * 60 * 60)
-#define RETRY_S (60 * 60)
+#define HOUR_S (60 * 60)
+#define DEFAULT_EVERY_H 24
+#define RETRY_S HOUR_S
 #define CONFIRM_RETRY_MS 20000 // each one logs its error, and the log kept in memory is short
 #define UNUSED_MS (60 * 1000)        // without a touch: nobody uses the display
 #define UNUSED_SETUP_MS (600 * 1000) // someone looks for a password, or approves the display on a phone
@@ -242,11 +243,25 @@ static void confirm(void)
     ESP_LOGI(TAG, "version %s works, it is kept", esp_app_get_description()->version);
 }
 
-// Many displays start at the same instant after a power cut.
+static int chosen_seconds(void)
+{
+    state_lock();
+    int every_h = state.update.every_h;
+    state_unlock();
+    return every_h * HOUR_S;
+}
+
+// Up to a quarter longer: many displays start at the same instant after a power cut.
+// 0: the frequency chosen in the settings, read all along so that a new choice counts at once.
 static void wait(int seconds)
 {
-    int64_t end = esp_timer_get_time() + (seconds + (int)(esp_random() % (seconds / 4 + 1))) * 1000000LL;
-    while (!s_requested && esp_timer_get_time() < end) {
+    int64_t start = esp_timer_get_time();
+    int extra = esp_random() % 1000;
+    while (!s_requested) {
+        int64_t least_s = seconds > 0 ? seconds : chosen_seconds();
+        if (esp_timer_get_time() - start >= least_s * 1000000 + least_s * 250 * extra) {
+            return;
+        }
         vTaskDelay(pdMS_TO_TICKS(1000));
     }
 }
@@ -255,7 +270,7 @@ static void wait(int seconds)
 static bool may_look(void)
 {
     state_lock();
-    bool allowed = state.update.automatic && state.online;
+    bool allowed = state.update.every_h != 0 && state.online;
     int unused_ms = state.signed_in ? UNUSED_MS : UNUSED_SETUP_MS;
     state_unlock();
     return s_requested || (allowed && screen_idle_ms() >= unused_ms);
@@ -288,7 +303,7 @@ static void run(void *arg)
             step = STEP_REFUSED;
         }
         show_result(step);
-        wait(answered ? DAY_S : RETRY_S);
+        wait(answered ? 0 : RETRY_S);
     }
 }
 
@@ -300,7 +315,7 @@ void update_init(void)
     bool possible = decode(CONFIG_DISPLAY_UPDATE_KEY, s_key, sizeof(s_key));
     state_lock();
     state.update.possible = possible;
-    state.update.automatic = !settings.manual_updates;
+    state.update.every_h = settings.manual_updates ? 0 : settings.update_every_h ?: DEFAULT_EVERY_H;
     state_unlock();
     if (!possible) {
         ESP_LOGW(TAG, "built without an update key: no updates");
@@ -326,9 +341,10 @@ void plat_update(void)
     s_requested = true;
 }
 
-void plat_set_automatic_updates(bool on)
+void plat_set_update_frequency(int every_h)
 {
-    state.update.automatic = on;
-    settings.manual_updates = !on;
+    state.update.every_h = every_h;
+    settings.manual_updates = every_h == 0;
+    settings.update_every_h = every_h;
     settings_save();
 }

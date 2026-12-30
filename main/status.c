@@ -45,6 +45,7 @@ char *status_json(void)
     cJSON_AddNumberToObject(status, "openIncidents", state.board.incidents_total);
     cJSON_AddNumberToObject(status, "failingChecks", state.board.checks[CHECK_DOWN] + state.board.checks[CHECK_DEGRADED]);
     cJSON_AddBoolToObject(status, "updating", state.update.installing);
+    cJSON_AddNumberToObject(status, "updateEveryHours", state.update.every_h);
     cJSON_AddStringToObject(status, "updateResult", RESULTS[state.update.step]);
     cJSON_AddNumberToObject(status, "updatePercent", state.update.percent);
     state_unlock();
