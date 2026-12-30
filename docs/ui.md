@@ -380,7 +380,7 @@ Not live, overview:
 - It was all clear: hero in `panel`, icon 64 `muted` (same as the bar), `xl` `Not live` at 108,56, then `sm` `muted` wrap 108,96,196,36 `Last update 12 min ago. All systems were operational.` Tiles show `–`.
 - There was a problem: same panels, but all in `panel` with numbers and icons `muted`, no border, second line `last known`.
 
-Lost: what is `warn` on `warn_tint` becomes `lost` on `lost_tint` (bar, gear, strip). The hero gets `lost_tint`, its icon and `Not live` in `lost`. The LED blinks (6.6).
+Lost: what is `warn` on `warn_tint` becomes `lost` on `lost_tint` (bar, gear, strip). The hero gets `lost_tint`, its icon and `Not live` in `lost`. The sound, the brightness and the LED of a lost connection: 6.4 to 6.6.
 
 Last contact, when the setting is on: the seconds since `last_ok`, changed every second, until the display is not live. They go back to 0 at least every 25 s (30 s when polling): a number that moves proves that the display is alive, one that goes back to 0 that the server is. Only this label is drawn again. Off by default, because a number that changes all day draws the eye.
 
@@ -410,11 +410,12 @@ IDLE ── new incident(s) ─┬─ finger down, or a touch in the last 15 s,
 - Red: G5, D5, B flat 4 (784, 587, 466 Hz), 150 ms apart, 1.8 s with its tail, twice. Orange: G5, C6 (784, 1047 Hz), 300 ms apart, once. A wooden mallet, computed by `main/chime.c`.
 - Level 10 to 100 by 10, mapped to -36…0 dB. Release of the slider plays the red sound once. Turning the switch on plays it too. Default: on, 50%.
 - Start: the SolidPing signature, G4, D5, G5 (392, 587, 784 Hz) 300 ms apart, then B5 (988 Hz) 600 ms later, 3.6 s with its tail, once, when the logo appears. Same switch and level. Only when the display is switched on: silent after an update or a crash, which come at any hour.
-- No sound for a resolved incident or a lost connection.
+- Connection lost: the signature backwards, B5, G5, D5 (988, 784, 587 Hz) 300 ms apart, 2.4 s with its tail, once, when the display is not live (`last_ok` ≥ 60 s, yellow). Same switch and level. Not again when it turns violet, nor before the server was heard again. During an update, a refused access or the setup: not until the display is back on another page.
+- No sound for a resolved incident, nor when the connection comes back.
 
 ### 6.5 Backlight
 - Values 5 to 100 by 5, defaults 40 (normal) and 100 (incident), PWM duty = 1% + 99% x (value/100)^2.2. 5% must stay readable in a dark room: raise the 1% if it is not on the real board.
-- Incident level while at least one incident is open, acknowledged or not. Not live: keep the level of the last known state. Failing checks alone: normal level.
+- Incident level while at least one incident is open, acknowledged or not. Not live (`last_ok` ≥ 60 s): incident level too, until the server is heard, except during an update, a refused access or the setup. Failing checks alone: normal level.
 - Changes ramp over 400 ms. Dragging a slider applies its value at once, whatever the state; 1.5 s after release, ramp to the level that applies.
 - Full alert: the backlight dips to 40% and back twice in 800 ms, then stays at the incident level.
 - A setting is written to flash 1 s after the last change.
@@ -426,6 +427,7 @@ PWM scaled by the current screen brightness. First match wins:
 |---|---|
 | Update being installed, no alert on screen | blue #0000FF, cyan #00FFFF, white #FFFFFF, 0.5 s each |
 | Connection lost (`last_ok` ≥ 3 min, or 3 min on the start screen without an answer), not signed in | violet #6000FF, 1 s on, 3 s off |
+| Not live (`last_ok` ≥ 60 s) | yellow #FFB000, 1 s on, 3 s off |
 | Alert on screen | tone, pulsing 1 s |
 | Incident not acknowledged | red #FF0000 / orange #FF5000, steady |
 | All acknowledged, or failing checks only | tone at 25% |
@@ -473,7 +475,7 @@ Organization `acme`, 128 checks unless stated.
 ## 8. Choices the owner may want to overrule
 1. Sound is on at 50% out of the box.
 2. The sound plays once per alert, never repeats until someone reacts.
-3. No sound when an incident is resolved, or when the display loses its connection (LED and screen only).
+3. No sound when an incident is resolved, or when the connection comes back.
 4. An acknowledged incident keeps the incident brightness, as decided: with a long one, the room stays lit all night. The alternative is "while an incident is not acknowledged".
 5. No quiet hours: the display knows no time zone.
 6. A check without data removes the green "All systems operational". One forgotten heartbeat is enough.

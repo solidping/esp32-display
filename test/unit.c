@@ -181,8 +181,8 @@ static void test_url(void)
 
 static void test_chime(void)
 {
-    static const int seconds_x10[] = {[CHIME_SIGNATURE] = 36, [CHIME_DOWN] = 18, [CHIME_DEGRADED] = 15};
-    for (chime_t sound = CHIME_SIGNATURE; sound <= CHIME_DEGRADED; sound++) {
+    static const int seconds_x10[] = {[CHIME_SIGNATURE] = 36, [CHIME_DOWN] = 18, [CHIME_DEGRADED] = 15, [CHIME_LOST] = 24};
+    for (chime_t sound = CHIME_SIGNATURE; sound <= CHIME_LOST; sound++) {
         static chime_state_t chime;
         int16_t block[100];
         int samples = 0, peak = 0;

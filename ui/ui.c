@@ -7,13 +7,14 @@
 
 #define TICK_MS 40
 #define DURATIONS_MS 15000 // how often the "12 min" of a page are computed again
-#define STALE_MS 60000
-#define LOST_MS 180000 // the message turns violet and the light blinks
+#define STALE_MS 60000 // the message and the light are yellow
+#define LOST_MS 180000 // then violet
 #define IDLE_MS 120000
 #define IDLE_TYPING_MS 300000
 #define DEPTH_MAX 10
 #define LED_RED 0xff0000
 #define LED_ORANGE 0xff5000
+#define LED_YELLOW 0xffb000
 #define LED_VIOLET 0x6000ff
 #define LED_BLUE 0x0000ff
 #define LED_CYAN 0x00ffff
@@ -393,10 +394,30 @@ static bool is_touched(void)
     return false;
 }
 
+// The connection is lost, and nobody is busy with it: an update, a refused access and the setup have their own pages.
+static bool is_cut_off(const store_t *store)
+{
+    return ui_stale() && !store->access_lost && ui_page() < PAGE_INSTALLING;
+}
+
+// Once for each loss, whatever the pages opened meanwhile.
+static void sound_cut_off(const store_t *store)
+{
+    static bool told;
+    if (!ui_stale()) {
+        told = false;
+    } else if (!told && is_cut_off(store)) {
+        told = true;
+        if (ui_prefs.sound) {
+            plat_play(SOUND_LOST, ui_prefs.volume);
+        }
+    }
+}
+
 static void drive_backlight(const store_t *store, int64_t now)
 {
     bool incident = store->loaded && store->board.incidents_total > 0;
-    int percent = incident ? ui_prefs.brightness_incident : ui_prefs.brightness;
+    int percent = incident || is_cut_off(store) ? ui_prefs.brightness_incident : ui_prefs.brightness;
     int ramp = 400;
     if (now < s_try_until_ms) {
         percent = s_try;
@@ -451,15 +472,17 @@ uint32_t ui_update_color(void)
 static void drive_led(const store_t *store, int64_t now)
 {
     uint32_t color = 0;
-    uint32_t blink = now / 1000 % 4 == 0 ? LED_VIOLET : 0;
+    bool lit = now / 1000 % 4 == 0;
     if (ui_page() == PAGE_INSTALLING && !alert_is_open()) {
         color = ui_update_color();
     } else if (ui_page() == PAGE_BOOT) { // switched on while the server does not answer
-        color = store->signed_in && ui_page_age_ms() >= LOST_MS ? blink : 0;
+        color = store->signed_in && ui_page_age_ms() >= LOST_MS && lit ? LED_VIOLET : 0;
     } else if (ui_page() >= PAGE_NETWORKS) {
         color = 0;
     } else if (store->access_lost || ui_lost()) {
-        color = blink;
+        color = lit ? LED_VIOLET : 0;
+    } else if (ui_stale()) {
+        color = lit ? LED_YELLOW : 0;
     } else if (alert_is_open()) {
         int wave = LV_ABS((int)(now % 1000) - 500); // 500 to 0 to 500
         color = scaled(alert_color() == C_DOWN ? LED_RED : LED_ORANGE, 10 + 90 * wave / 500);
@@ -525,6 +548,7 @@ static void tick(lv_timer_t *timer)
         draw();
     }
     overview_tick();
+    sound_cut_off(store);
     drive_backlight(store, now);
     drive_led(store, now);
     if (s_save_at_ms != 0 && now >= s_save_at_ms) {

@@ -17,7 +17,7 @@ const store_t *plat_store(void);
 void plat_backlight(int percent, int ramp_ms);
 void plat_led(uint32_t rgb);
 
-typedef enum { SOUND_RED, SOUND_ORANGE, SOUND_START } sound_t;
+typedef enum { SOUND_RED, SOUND_ORANGE, SOUND_START, SOUND_LOST } sound_t;
 void plat_play(sound_t sound, int volume);
 
 void plat_save_prefs(const prefs_t *prefs);

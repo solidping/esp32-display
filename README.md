@@ -14,12 +14,13 @@ real board, where the colours, the sound and the LED are still to be checked.
 
 - The number of open incidents and of failing checks, a list of each, and the details of every line.
 - Live over a permanent WebSocket. The screen says so when it is not live, and never shows green without proof.
-- After 3 minutes without news from the server, the message turns violet and the light behind the display blinks violet.
+- After a minute without news from the server, it plays a sound, takes the brightness of an incident, and the message and
+  the light behind the display turn yellow. After 3 minutes, both turn violet.
   A setting also shows the seconds since the server was last heard, all the time.
 - A new incident takes the whole screen and plays a sound, with its own volume in the settings.
 - It plays the SolidPing signature when it is switched on, not after an update.
 - It updates itself, and shows it with a light that flashes in three colours.
-- Two brightness levels: normal, and while an incident is open.
+- Two brightness levels: normal, and while an incident is open or the connection is lost.
 - In English, French, German, Spanish, Italian, Portuguese (Brazil), Polish or Dutch ([pictures](docs/screens/languages.png)).
 - Something looks wrong? Hold two fingers on the screen to report it, with a picture.
 

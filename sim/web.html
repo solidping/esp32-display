@@ -53,7 +53,7 @@ const actions=[
   ['Open five at once',1,'One alert and one sound for all of them.'],
   ['Acknowledge all',2,'The solid colour becomes a tint. The brightness stays at its incident level.'],
   ['Resolve all',3,'Back to the normal brightness.'],
-  ['Cut or restore Wi-Fi',4,'Without news for a minute, nothing stays green: the data turns grey and says its age.'],
+  ['Cut or restore Wi-Fi',4,'Without news for a minute, nothing stays green: the data turns grey and says its age. A sound, the incident brightness and a yellow light, violet after 3 minutes.'],
   ['First setup',5,'As out of the box: network, server, approval. Any password of 8 characters works.'],
 ];
 $('acts').innerHTML=actions.map(([name],i)=>`<button id="act-${i}"${i?'':' class="main"'}>${name}</button>`).join('');
@@ -88,9 +88,10 @@ $('main').innerHTML=groups.map(([title,intro,items])=>`<section class="band"><di
 
 let audio;
 const wakeAudio=()=>{audio??=new AudioContext();audio.resume()};
-function play(red,volume){
+function play(sound,volume){ // the number of a sound_t
+  const red=sound===0;
   if(!audio)return;
-  const gain=10**((-36+36*(volume-10)/90)/20)*.5,notes=red?[988,1175,1319]:[988,1175];
+  const gain=10**((-36+36*(volume-10)/90)/20)*.5,notes=red?[988,1175,1319]:sound===3?[988,784,587]:[988,1175];
   let at=audio.currentTime+.03;
   for(let round=0;round<(red?2:1);round++){
     for(const hz of notes){

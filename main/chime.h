@@ -4,7 +4,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-typedef enum { CHIME_SIGNATURE, CHIME_DOWN, CHIME_DEGRADED } chime_t; // the order of SCORES
+typedef enum { CHIME_SIGNATURE, CHIME_DOWN, CHIME_DEGRADED, CHIME_LOST } chime_t; // the order of SCORES
 
 #define CHIME_RATE 16000 // Hz
 #define CHIME_PARTIALS 20 // the five notes of the signature
