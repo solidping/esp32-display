@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.0](https://github.com/solidping/esp32-display/compare/v0.11.0...v0.12.0) (2026-12-31)
+
+
+### Features
+
+* A second, smaller board is supported: the Waveshare ESP32-C6-LCD-1.47 (1.47", 172x320, no touch, no speaker). It shows the same data and alerts as the Freenove display, with the light and the signed updates. You set it up from a phone, through its own Wi-Fi network and a QR code. Its BOOT button closes an alert or shows the next page, and opens the setup again when held for 5 s. It has not run on a real board yet: the colours, the light and the way up are still to be checked ([#37](https://github.com/solidping/esp32-display/issues/37)) ([54a7a9e](https://github.com/solidping/esp32-display/commit/54a7a9e9c3fadb34eef7888af98daa120b4e8875))
+
 ## [0.11.0](https://github.com/solidping/esp32-display/compare/v0.10.0...v0.11.0) (2026-12-31)
 
 
