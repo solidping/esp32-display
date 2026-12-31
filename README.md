@@ -1,6 +1,6 @@
 # SolidPing display
 
-Firmware that turns a small touch screen into a status display for [SolidPing](https://github.com/solidping/solidping):
+Firmware that turns a small screen into a status display for [SolidPing](https://github.com/solidping/solidping):
 open incidents and failing checks, live, with a sound when something breaks.
 
 | | | |
@@ -24,35 +24,61 @@ real board, where the colours, the sound and the LED are still to be checked.
 - In English, French, German, Spanish, Italian, Portuguese (Brazil), Polish or Dutch ([pictures](docs/screens/languages.png)).
 - Something looks wrong? Hold two fingers on the screen to report it, with a picture.
 
-## Board
+## Boards
+
+### Freenove ESP32-S3 Display 2.8"
 
 [Freenove ESP32-S3 Display 2.8"](https://github.com/Freenove/Freenove_ESP32_S3_Display), the version with touch
 (FNK0104B), for example [on Amazon](https://www.amazon.com/dp/B0FSQF6FKN). A plain ESP32 board that looks the same
 does not work: the firmware needs the ESP32-S3. A speaker must be plugged into its speaker connector to hear anything.
 
+### Waveshare ESP32-C6-LCD-1.47
+
+| | | |
+|---|---|---|
+| ![All clear](docs/screens/small/overview-clear.png) | ![Open incidents](docs/screens/small/overview-incidents.png) | ![A new incident](docs/screens/small/alert.png) |
+| ![Failing checks](docs/screens/small/checks.png) | ![The setup](docs/screens/small/setup-hotspot.png) | ![The approval](docs/screens/small/approve.png) |
+
+[A smaller screen](https://www.waveshare.com/wiki/ESP32-C6-LCD-1.47) (1.47", 172x320) with an RGB light, no touch, no speaker,
+4 MB of flash and no external memory, for example [on Amazon](https://www.amazon.com/dp/B0DS9VSD9W). The version with
+touch is another board, which this firmware does not support. It has not run on a real board yet: the colours,
+the light and the way up are still to be checked.
+
+- Its BOOT button is the only control: a press closes an alert or shows the next page (overview, open incidents, checks,
+  about), and holding it for 5 seconds opens the setup.
+- It is set up from a phone, on a page that it serves itself, in English.
+- It makes no sound, reports no problem with a picture, and shows the first 6 lines of a list, then how many there are.
+
 ## Flash
 
 - From a browser (Chrome or Edge): open <https://esp32-display.solidping.io> and select Install. When the next version is
   being tested, the page offers it too.
-- From a terminal, with [uv](https://docs.astral.sh/uv/): take `solidping-display-fnk0104.bin` from the last release, or
-  build it with `make build` (only needs Docker), then
+- From a terminal, with [uv](https://docs.astral.sh/uv/): take `solidping-display-fnk0104.bin` (or `-c6lcd147.bin`) from the last release, or
+  build it with `make build` or `make build BOARD=c6lcd147` (only needs Docker), then
   `scripts/flash.sh /dev/cu.usbmodem1101 dist/solidping-display-fnk0104.bin`. The settings are kept.
 
 If the board is not found, hold its BOOT button while plugging it in.
 
 ## Set it up
 
-On the screen: choose the language (Settings, Language changes it later) and the Wi-Fi network, type its password, keep `https://solidping.io` or type the address of your
+On the Waveshare board: scan the QR code of the screen with your phone, which joins the open Wi-Fi network of the display
+(`SolidPing-XXXX`). A page opens, or go to `http://192.168.71.1`: choose your network, type its password and save. The network
+of the display closes by itself. To change something later, hold the BOOT button for 5 seconds: the page also has the language, the
+brightness, the updates, and turns the picture upside down. The rest is as below, from the approval on.
+
+On the screen of the Freenove board: choose the language (Settings, Language changes it later) and the Wi-Fi network, type its password, keep `https://solidping.io` or type the address of your
 own server. The display then shows a QR code: open it on a phone, check the code and approve. Choose "No expiration"
 there, otherwise the display asks again after 90 days.
 
-On the Wi-Fi network it is called `solidping-display-fnk0104-xxxx`, where `xxxx` is the end of its MAC address: Settings, About
+On the Wi-Fi network it is called `solidping-display-fnk0104-xxxx` or `solidping-display-c6lcd147-xxxx`, where `xxxx` is the end of its MAC address: Settings, About (the last page of the Waveshare board)
 shows the name to look for in the list of your router. A router that already knows the display may keep the old name until it
 joins again, or until you rename it there.
 
 It only reads. Its access can be revoked from SolidPing, among the API tokens. Tested with SolidPing 0.78.
 
 ## Report a problem
+
+Only on the Freenove board.
 
 ![Report a problem](docs/screens/report.png)
 
@@ -82,7 +108,7 @@ The display keeps a new version once it ran for 10 minutes without a restart and
 restarts before, or cannot look within 20 minutes, it goes back to the previous version, tries the new one once more,
 then waits for the next release.
 
-Settings, Updates sets how often: every hour, 6, 12, 24, 48 or 96 hours, up to a quarter longer so that all displays do not
+Settings, Updates (the setup page of the Waveshare board) sets how often: every hour, 6, 12, 24, 48 or 96 hours, up to a quarter longer so that all displays do not
 ask at the same time, or only when you ask. "Update now" looks at once. Updates are signed (Ed25519): the display refuses
 a file that the release key did not sign, for its model and its version.
 
@@ -110,7 +136,7 @@ It never holds the name of your network, an address, your server, an incident or
 
 | Command | |
 |---|---|
-| `make build` | The firmware, in `dist/` |
+| `make build` | The firmware, in `dist/`. `BOARD=c6lcd147` for the Waveshare board |
 | `make screens` | Every screen as a PNG in `build-host/screens/`, drawn on the computer by the code of the display. In every language, with an error for a text that does not fit |
 | `make test` | Unit tests, then the firmware in QEMU against a real SolidPing server, driven by touches |
 

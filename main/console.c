@@ -21,6 +21,7 @@
 
 #define STEP_MS 30 // between two points of a swipe: as often as the interface reads the finger
 
+#ifndef CONFIG_DISPLAY_SMALL
 typedef struct {
     size_t length;
     unsigned char data[57]; // 76 characters
@@ -49,7 +50,7 @@ static void add(void *user, const void *data, size_t size)
 // The marks let a program find the picture between the lines of the log.
 static void print_screen(void)
 {
-    uint16_t *pixels = heap_caps_malloc(SCREEN_PIXELS * sizeof(uint16_t), MALLOC_CAP_SPIRAM);
+    uint16_t *pixels = heap_caps_malloc(SCREEN_PIXELS * sizeof(uint16_t), BIG_CAPS);
     if (pixels == NULL) {
         log_answer("not enough memory\n");
         return;
@@ -74,6 +75,7 @@ static void swipe(int x1, int y1, int x2, int y2)
     }
     screen_touch(x2, y2, false);
 }
+#endif
 
 static void print_status(void)
 {
@@ -84,7 +86,7 @@ static void print_status(void)
 
 static void print_log(void)
 {
-    char *text = heap_caps_malloc(LOG_SIZE + 1, MALLOC_CAP_SPIRAM);
+    char *text = heap_caps_malloc(LOG_SIZE + 1, BIG_CAPS);
     if (text == NULL) {
         log_answer("not enough memory\n");
         return;
@@ -96,9 +98,16 @@ static void print_log(void)
 
 static void handle(const char *line)
 {
+#ifndef CONFIG_DISPLAY_SMALL
     int x1, y1, x2, y2;
+#endif
     if (strcmp(line, "status") == 0) {
         print_status();
+#ifdef CONFIG_DISPLAY_SMALL
+    } else if (strcmp(line, "press") == 0 || strcmp(line, "hold") == 0) {
+        screen_press(line[0] == 'p' ? 100 : 5500);
+        log_answer("ok\n");
+#else
     } else if (strcmp(line, "screen") == 0) {
         print_screen();
     } else if (sscanf(line, "tap %d %d", &x1, &y1) == 2) {
@@ -112,6 +121,7 @@ static void handle(const char *line)
     } else if (strcmp(line, "report") == 0) {
         screen_report();
         log_answer("ok\n");
+#endif
     } else if (strcmp(line, "log") == 0) {
         print_log();
     } else if (strcmp(line, "update") == 0) {
@@ -126,7 +136,11 @@ static void handle(const char *line)
     } else if (strcmp(line, "restart") == 0) {
         esp_restart();
     } else {
+#ifdef CONFIG_DISPLAY_SMALL
+        log_answer("status | press | hold | log | update | erase | restart\n");
+#else
         log_answer("status | screen | tap x y | swipe x1 y1 x2 y2 | report | log | update | erase | restart\n");
+#endif
     }
 }
 

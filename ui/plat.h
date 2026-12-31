@@ -23,6 +23,7 @@ void plat_play(sound_t sound, int volume);
 void plat_save_prefs(const prefs_t *prefs);
 
 // Each of these sets its step of the store to STEP_RUNNING before it returns.
+void plat_open_setup(void);  // UI_SMALL, from a phone: store.hotspot, a little later
 void plat_scan(void);        // store.scan
 void plat_join(const char *ssid, const char *password); // store.join
 void plat_join_cancel(void);

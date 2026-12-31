@@ -31,6 +31,9 @@
 #define POLL_MS 30000           // without a websocket
 #define SOCKET_REFUSED_MS 600000 // how long to do without one when the server has live updates disabled
 #define MESSAGE_SIZE 2048
+#define TEXT(number) #number
+#define TEXT_OF(number) TEXT(number)
+#define LISTED TEXT_OF(LISTED_MAX)
 
 #define CLOSE_NOT_A_MEMBER 4403
 #define CLOSE_DISABLED 4404
@@ -179,7 +182,7 @@ static void fetch_server_version(void)
 
 static bool fetch_incidents(void)
 {
-    return get_org("/incidents?state=active&with=check&size=50") && parse_incidents(s_api.body, &s_board);
+    return get_org("/incidents?state=active&with=check&size=" LISTED) && parse_incidents(s_api.body, &s_board);
 }
 
 static bool fetch_total(const char *status, int *total)
@@ -196,13 +199,19 @@ static bool fetch_total(const char *status, int *total)
 
 static bool fetch_checks(void)
 {
-    if (!get_org("/checks?status=down,degraded&sort=attention&limit=50") || !parse_failing(s_api.body, &s_board) ||
-        !get_org("/checks?status=stale&limit=50") || !parse_silent(s_api.body, &s_board) ||
-        !get_org("/checks?status=validating,warning&limit=50") || !parse_others(s_api.body, &s_board)) {
+    if (!get_org("/checks?status=down,degraded&sort=attention&limit=" LISTED) || !parse_failing(s_api.body, &s_board)) {
         return false;
     }
+    bool failing_cut = parse_total(s_api.body) > s_board.failing_count;
+    if (!get_org("/checks?status=stale&limit=" LISTED) || !parse_silent(s_api.body, &s_board) ||
+        !get_org("/checks?status=validating,warning&limit=" LISTED) || !parse_others(s_api.body, &s_board)) {
+        return false;
+    }
+    bool others_cut = parse_total(s_api.body) > s_board.others_count;
     // Only a long list needs the exact numbers of each status.
-    return (parse_total(s_api.body) <= s_board.others_count ||
+    return (!failing_cut || (fetch_total("down", &s_board.checks[CHECK_DOWN]) &&
+                             fetch_total("degraded", &s_board.checks[CHECK_DEGRADED]))) &&
+           (!others_cut ||
             (fetch_total("validating", &s_board.checks[CHECK_VALIDATING]) &&
              fetch_total("warning", &s_board.checks[CHECK_WARNING]))) &&
            fetch_total("up", &s_board.checks[CHECK_UP]);

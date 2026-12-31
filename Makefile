@@ -36,7 +36,9 @@ $(LVGL)/lvgl.h:
 # build-host/screens/*.png: every screen, drawn by the code of the display.
 CFLAGS := -g -O1 -Wall -Werror -Wno-unused-function -fsanitize=address,undefined -DLV_CONF_INCLUDE_SIMPLE -DLV_LVGL_H_INCLUDE_SIMPLE \
 	-I. -Iui -I$(LVGL)
-UI := $(wildcard ui/*.c ui/fonts/*.c)
+UI_ALL := $(wildcard ui/*.c ui/fonts/*.c)
+UI := $(filter-out ui/small.c,$(UI_ALL))
+UI_SMALL := $(filter-out ui/keyboard.c ui/monitor.c ui/report.c ui/settings.c ui/setup.c,$(UI_ALL)) # as in ui/CMakeLists.txt
 
 build-host/lvgl.a: $(LVGL)/lvgl.h lv_conf.h
 	mkdir -p build-host/lvgl
@@ -46,10 +48,15 @@ build-host/lvgl.a: $(LVGL)/lvgl.h lv_conf.h
 build-host/sim: build-host/lvgl.a $(UI) $(wildcard ui/*.h sim/*)
 	cc $(CFLAGS) -o $@ $(UI) sim/sim.c sim/fake.c sim/memory.c build-host/lvgl.a -lm
 
-screens: build-host/sim
+build-host/sim-small: build-host/lvgl.a $(UI_SMALL) $(wildcard ui/*.h sim/*)
+	cc $(CFLAGS) -DUI_SMALL -o $@ $(UI_SMALL) sim/small.c sim/fake.c sim/memory.c build-host/lvgl.a -lm
+
+# build-host/screens/small: those of the displays without touch.
+screens: build-host/sim build-host/sim-small
 	rm -rf build-host/screens
-	mkdir -p build-host/screens
+	mkdir -p build-host/screens/small
 	build-host/sim build-host/screens
+	build-host/sim-small build-host/screens/small
 
 test-unit:
 	node --test test/releases.test.mjs
@@ -63,6 +70,7 @@ test-unit:
 SOLIDPING_VERSION := 0.80.0
 test: test-unit
 	$(MAKE) build BOARD=qemu
+	$(MAKE) build BOARD=qemu EXTRA=test/small.defaults
 	test/run.sh $(SOLIDPING_VERSION)
 
 # dist/site: https://esp32-display.solidping.io, with the updates and the install button, from the GitHub releases.

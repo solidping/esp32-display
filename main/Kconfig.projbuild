@@ -32,8 +32,13 @@ menu "SolidPing display"
         string "Where the display says how it does, when its owner chose so"
         default "https://usage.solidping.io/v1/esp32-display/pings"
 
+    config DISPLAY_SMALL
+        bool "A screen of 320x172 with one button, without touch: another interface, set up from a phone"
+        default n
+
     config DISPLAY_REMOTE
         bool "Screen and touch over the network, without authentication (tests only)"
+        depends on !DISPLAY_SMALL
         default n
 
     config DISPLAY_QEMU

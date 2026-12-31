@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SolidPing display for ESP32</title>
-<meta name="description" content="Install the SolidPing display on a small ESP32 touch screen from your browser.">
+<meta name="description" content="Install the SolidPing display on a small ESP32 screen from your browser.">
 <link rel="icon" href="data:,">
 <script type="module" src="web/install-button.js"></script>
 <style>
@@ -33,7 +33,7 @@ footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--border
 <body>
 <main>
   <h1>SolidPing display for ESP32</h1>
-  <p>A small touch screen that shows the open incidents and the failing checks of
+  <p>A small screen that shows the open incidents and the failing checks of
     <a href="https://www.solidping.io">SolidPing</a>, live, with a sound when something breaks.</p>
 
   <h2>Install it on a Freenove ESP32-S3 Display 2.8"</h2>
@@ -48,8 +48,31 @@ footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--border
     <span slot="not-allowed">This page must be opened over HTTPS to reach a USB board.</span>
   </esp-web-install-button>
 
+  <h2>Install it on a Waveshare ESP32-C6-LCD-1.47</h2>
+  <p>A smaller screen (1.47", 172×320), without touch nor sound. You set it up from a phone.</p>
+  <ol>
+    <li>Plug it into this computer with a USB cable that carries data. If the board is not found, hold its BOOT button while
+      plugging it in.</li>
+    <li>Select Install, then the port of the board, often named “USB JTAG/serial debug unit”.</li>
+    <li>When it is done, unplug the board and plug it back in.</li>
+  </ol>
+  <p id="c6lcd147-soon">The first version for this board is not out yet.</p>
+  <esp-web-install-button id="c6lcd147" manifest="install/c6lcd147.json" hidden>
+    <button slot="activate">Install</button>
+    <span slot="unsupported">This browser cannot reach a USB board. Open this page in Chrome or Edge on a computer.</span>
+    <span slot="not-allowed">This page must be opened over HTTPS to reach a USB board.</span>
+  </esp-web-install-button>
+  <div id="c6lcd147-alpha" hidden>
+    <p>Version <span id="c6lcd147-alpha-version"></span> is being tested on this board.</p>
+    <esp-web-install-button manifest="install/c6lcd147-alpha.json">
+      <button slot="activate" class="secondary">Install the test version</button>
+      <span slot="unsupported">This browser cannot reach a USB board.</span>
+      <span slot="not-allowed">This page must be opened over HTTPS to reach a USB board.</span>
+    </esp-web-install-button>
+  </div>
+
   <section id="alpha" hidden>
-    <h2>Test the next version</h2>
+    <h2>Test the next version on the Freenove board</h2>
     <p>Version <span id="alpha-version"></span> is being tested before every display gets it. If something goes wrong, select
       Install above to put the last release back.</p>
     <esp-web-install-button manifest="install/fnk0104-alpha.json">
@@ -65,6 +88,9 @@ footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--border
     <li>Keep solidping.io, or type the address of your own server.</li>
     <li>Scan the QR code with your phone and approve the display.</li>
   </ol>
+  <p>On the Waveshare board, scan the first QR code with your phone: it joins the Wi-Fi network of the display, and a page asks
+    for yours and for the address of the server. Then scan the second one to approve the display. To change something later,
+    hold the BOOT button for 5 seconds.</p>
   <p>The display then updates itself when nobody uses it. You can choose how often, or turn that off, in its settings.</p>
 
   <footer><a href="https://github.com/solidping/esp32-display">Source code</a>,
@@ -72,12 +98,19 @@ footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--border
 </main>
 <script type="module">
 // Only when a version is being tested.
-const version = async name => (await (await fetch(`install/${name}.json`)).json()).version;
-const [released, tested] = await Promise.all([version("fnk0104"), version("fnk0104-alpha")]);
-if (tested !== released) {
-  document.getElementById("alpha-version").textContent = tested;
-  document.getElementById("alpha").hidden = false;
-}
+const version = async name => {
+  const answer = await fetch(`install/${name}.json`);
+  return answer.ok ? (await answer.json()).version : null; // a new board has no release at first
+};
+const show = (id, visible) => { document.getElementById(id).hidden = !visible; };
+const [released, tested, small, smallTested] =
+  await Promise.all([version("fnk0104"), version("fnk0104-alpha"), version("c6lcd147"), version("c6lcd147-alpha")]);
+document.getElementById("alpha-version").textContent = tested;
+show("alpha", tested !== null && tested !== released);
+document.getElementById("c6lcd147-alpha-version").textContent = smallTested;
+show("c6lcd147", small !== null);
+show("c6lcd147-soon", small === null && smallTested === null);
+show("c6lcd147-alpha", smallTested !== null && smallTested !== small);
 </script>
 </body>
 </html>

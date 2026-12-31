@@ -1,0 +1,11 @@
+# With boards/qemu.defaults: the interface of the small displays, set up from a phone, on a chip without external memory.
+# QEMU does not have the ESP32-C6. The options are those of sdkconfig.defaults.esp32c6, without its radio.
+CONFIG_DISPLAY_SMALL=y
+CONFIG_SPIRAM=n
+CONFIG_COMPILER_OPTIMIZATION_SIZE=y
+CONFIG_MBEDTLS_SSL_PROTO_TLS1_3=n
+CONFIG_MBEDTLS_DYNAMIC_BUFFER=y
+CONFIG_MBEDTLS_SSL_OUT_CONTENT_LEN=4096
+CONFIG_LWIP_TCP_SND_BUF_DEFAULT=2880
+CONFIG_LWIP_MAX_SOCKETS=16
+CONFIG_HTTPD_MAX_REQ_HDR_LEN=2048

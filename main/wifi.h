@@ -4,7 +4,11 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "esp_netif_ip_addr.h"
 #include "store.h"
+
+#define HOTSPOT_IP ESP_IP4TOADDR(192, 168, 71, 1)
+#define HOTSPOT_IP_TEXT "192.168.71.1"
 
 typedef enum {
     WIFI_JOINED,
@@ -28,6 +32,10 @@ void wifi_join_cancel(void);
 
 // Joins a known network in the background and keeps trying.
 void wifi_join_forever(const char *ssid, const char *password);
+
+// An open network of the display itself, for the setup from a phone. Its own link to the network stays.
+void wifi_hotspot_start(const char *ssid);
+void wifi_hotspot_stop(void);
 
 // Joined, with an address. Fills what it is connected with.
 bool wifi_is_online(int8_t *rssi, char address[16]);

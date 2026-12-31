@@ -42,6 +42,7 @@ jobs:
       # Before its firmware is there: the site ignores a release without one.
       - run: gh release edit "$TAG" --prerelease
       - run: make build
+      - run: make build BOARD=c6lcd147
       - run: gh release upload "$TAG" dist/*.bin
   site:
     needs: firmware

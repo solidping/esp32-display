@@ -16,20 +16,28 @@
 #include "state.h"
 #include "ui.h"
 
+#ifdef CONFIG_SPIRAM
 #define BUFFER_SIZE (SCREEN_WIDTH * 40 * sizeof(uint16_t))
+#else
+#define BUFFER_SIZE (SCREEN_WIDTH * 20 * sizeof(uint16_t))
+#endif
 #define REMOTE_HOLD_MS 2000 // a viewer that disappears while touching must not press for ever
 
+#ifndef CONFIG_DISPLAY_SMALL
 typedef struct {
     int16_t x;
     int16_t y;
     bool down;
 } touch_t;
+#endif
 
+#ifndef CONFIG_DISPLAY_SMALL // nor memory for it, nor anyone to see it
 static BIG uint16_t s_picture[SCREEN_PIXELS]; // what the screen shows, for screen_copy
-static volatile unsigned s_frame;
-static SemaphoreHandle_t s_drawn;
 static QueueHandle_t s_touches;
 static bool s_finger_down;
+#endif
+static volatile unsigned s_frame;
+static SemaphoreHandle_t s_drawn;
 static prefs_t s_prefs;
 
 static void on_drawn(void)
@@ -52,9 +60,11 @@ static void flush(lv_display_t *display, const lv_area_t *area, uint8_t *pixels)
 {
     int width = lv_area_get_width(area);
     int height = lv_area_get_height(area);
+#ifndef CONFIG_DISPLAY_SMALL
     for (int row = 0; row < height; row++) {
         memcpy(&s_picture[(area->y1 + row) * SCREEN_WIDTH + area->x1], pixels + row * width * 2, width * 2);
     }
+#endif
     if (lv_display_flush_is_last(display)) {
         s_frame++;
     }
@@ -62,6 +72,7 @@ static void flush(lv_display_t *display, const lv_area_t *area, uint8_t *pixels)
     board_draw(area->x1, area->y1, width, height, pixels);
 }
 
+#ifndef CONFIG_DISPLAY_SMALL
 static void read_finger(lv_indev_t *indev, lv_indev_data_t *data)
 {
     static lv_point_t last;
@@ -99,6 +110,16 @@ static void add_touch(lv_indev_read_cb_t read)
     lv_indev_set_type(indev, LV_INDEV_TYPE_POINTER);
     lv_indev_set_read_cb(indev, read);
 }
+#endif
+
+#ifdef CONFIG_DISPLAY_SMALL
+static volatile int64_t s_press_until_ms;
+
+void screen_press(int ms)
+{
+    s_press_until_ms = plat_uptime_ms() + ms;
+}
+#endif
 
 static uint32_t get_tick(void)
 {
@@ -123,8 +144,10 @@ static void run(void *arg)
     lv_display_set_buffers(display, first, second, BUFFER_SIZE, LV_DISPLAY_RENDER_MODE_PARTIAL);
     lv_display_set_flush_cb(display, flush);
     lv_display_set_flush_wait_cb(display, wait_drawn);
+#ifndef CONFIG_DISPLAY_SMALL
     add_touch(read_finger); // first: read_remote needs to know about the finger
     add_touch(read_remote);
+#endif
 
     state_lock();
     ui_init(&s_prefs);
@@ -132,6 +155,9 @@ static void run(void *arg)
     bool plays_start = s_prefs.sound && was_switched_on();
     while (true) {
         state_lock();
+#ifdef CONFIG_DISPLAY_SMALL
+        ui_button(board_button() || plat_uptime_ms() < s_press_until_ms);
+#endif
         uint32_t wait_ms = lv_timer_handler();
         state_unlock();
         if (plays_start && s_frame > 0) { // with the logo
@@ -155,6 +181,15 @@ unsigned screen_frame(void)
     return s_frame;
 }
 
+#ifdef CONFIG_DISPLAY_SMALL
+void screen_set_prefs(const prefs_t *prefs)
+{
+    state_lock();
+    board_flip(prefs->flipped);
+    ui_set_prefs(prefs);
+    state_unlock();
+}
+#else
 void screen_copy(uint16_t *pixels)
 {
     state_lock(); // the interface draws under it
@@ -176,6 +211,7 @@ void screen_touch(int x, int y, bool down)
         ESP_LOGW("screen", "too many remote touches");
     }
 }
+#endif
 
 void plat_backlight(int percent, int ramp_ms)
 {
@@ -196,8 +232,12 @@ void screen_init(const prefs_t *prefs)
 {
     s_prefs = *prefs;
     s_drawn = xSemaphoreCreateBinary();
-    s_touches = xQueueCreate(64, sizeof(touch_t));
     board_init(on_drawn);
+#ifdef CONFIG_DISPLAY_SMALL
+    board_flip(prefs->flipped);
+#else
+    s_touches = xQueueCreate(64, sizeof(touch_t));
+#endif
     // On the second core: the network has the first one.
     xTaskCreatePinnedToCore(run, "screen", 12288, NULL, 5, NULL, portNUM_PROCESSORS - 1);
 }

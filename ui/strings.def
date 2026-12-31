@@ -384,6 +384,23 @@ S(T_REPORT_REFUSED_TEXT, "The server refused the report.", "Le serveur a refusé
   "De server heeft de melding geweigerd.")
 S(T_CLOSE, "Close", "Fermer", "Schließen", "Cerrar", "Chiudi", "Fechar", "Zamknij", "Sluiten")
 
+// Setup from a phone, for a display without touch
+S(T_JOIN_WITH_PHONE, "With your phone, join", "Avec le téléphone, rejoignez", "Mit dem Telefon verbinden:",
+  "Con el móvil, conéctese a", "Con il telefono, connettiti a", "Com o celular, conecte-se a",
+  "Połącz telefon z siecią", "Verbind je telefoon met")
+S(T_IF_NO_PAGE, "If no page opens, go to", "Si aucune page ne s’ouvre :", "Falls keine Seite aufgeht:",
+  "Si no se abre una página:", "Se non si apre una pagina:", "Se nenhuma página abrir:", "Jeśli strona się nie otworzy:",
+  "Als er geen pagina opent:")
+S(T_PRESS_TO_TRY, "Press the button to try again.", "Appuyez sur le bouton pour réessayer.",
+  "Taste drücken, um es erneut zu versuchen.", "Pulse el botón para reintentar.", "Premi il pulsante per riprovare.",
+  "Pressione o botão para tentar de novo.", "Naciśnij przycisk, aby ponowić.",
+  "Druk op de knop om opnieuw te proberen.")
+S(T_HOLD_TO_SET_UP, "Hold the button for 5 s to change the settings.",
+  "Maintenez le bouton 5 s pour changer les réglages.", "Taste 5 s halten, um die Einstellungen zu ändern.",
+  "Mantenga el botón 5 s para cambiar los ajustes.", "Tieni premuto 5 s per cambiare le impostazioni.",
+  "Segure o botão por 5 s para mudar as configurações.", "Przytrzymaj przycisk 5 s, aby zmienić ustawienia.",
+  "Houd de knop 5 s ingedrukt om de instellingen te wijzigen.")
+
 // Setup
 S(T_CONNECTING_TO, "Connecting to %s", "Connexion à %s", "Verbindung mit %s", "Conectando a %s", "Connessione a %s",
   "Conectando a %s", "Łączenie z %s", "Verbinden met %s")

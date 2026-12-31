@@ -1,5 +1,5 @@
 # SolidPing display: UI spec
-320x240 landscape, RGB565, LVGL 9.6, single touch (a second finger only reports a problem, 5.8). Coordinates are absolute `x, y, w, h` in px unless marked "rel" (relative to the parent). Text sits in a box: align it vertically to the **middle** of the box height. Every width below was measured with Inter, and the main screens were drawn once at 1:1.
+320x240 landscape (the displays without touch: section 9), RGB565, LVGL 9.6, single touch (a second finger only reports a problem, 5.8). Coordinates are absolute `x, y, w, h` in px unless marked "rel" (relative to the parent). Text sits in a box: align it vertically to the **middle** of the box height. Every width below was measured with Inter, and the main screens were drawn once at 1:1.
 
 ## 1. Principles
 1. **Three distances.** 3 m: a number, its colour, its icon. 1.5 m: which check. 40 cm: everything else.
@@ -488,3 +488,20 @@ Organization `acme`, 128 checks unless stated.
 11. The approval page of the server preselects 90 days, so the display asks people to pick "No expiration". Better: have the server preselect it for a display.
 12. The logo is absent from the overview, because its crimson reads as red from afar.
 13. A display that already runs stays in English after the update that brings the languages, until someone changes it in Settings.
+
+## 9. Small displays
+320x172 landscape, no touch, no sound, one button (`ui/small.c`). Same tokens, icons, words and rules as above, except what this section says.
+
+**The button.** A press (under 1 s, on release) closes an alert, otherwise shows the next page: overview, each open incident, failing checks, checks worth a look, checks without data, about, and the overview again. A page without anything to show is skipped. `2/5` at the top right says where one is. On a message screen, a press tries again. Holding it for 5 s opens the setup from anywhere. After 120 s without a press, back to the overview.
+
+**Bar** 0,0,320,26: dot and `Live · {organization}` `sm` `muted`, or the title of the page `md`; the page number `sm` at the right. Not live: `warn_tint` or violet, with the age of the data, as 6.1.
+
+**Overview.** The worst thing: panel 8,26,304,108 with the number `num`, its label, then the last item. Under it, one line for the other subject. All clear, no check yet, not live: one panel 8,26,304,138, icon 64 at the left, words at the right.
+
+**Lists.** 3 checks a page, 40 px each, on two lines: name `md`, state `sm`. Never a scroll: `37 more in SolidPing` when there are more.
+
+**Alert** (6.3): the whole screen, name on at most 2 lines, state, reason. No buttons, no `Details`: the next press after the one that closes it shows the incident.
+
+**Setup.** The display opens a Wi-Fi network without password and shows its QR code (148x148 at 12,12); the page `main/portal.html` asks for the rest. Then the approval (5.6): QR code at the left; address, code and the note about the expiration at the right. The network closes 4 s after the page said that it worked, or after 10 min without use when the display was already set up. Meanwhile the display stays connected.
+
+**Left out:** sound, report of a problem, brightness and language on the screen (they are on the setup page), and the seconds since the server was heard.
