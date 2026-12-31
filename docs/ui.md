@@ -444,6 +444,7 @@ Blue, cyan and white mean nothing else. Half a second each: faster is a risk for
 - Details of an incident that gets resolved: the page stays. Status becomes `circle-check` `ok` `Resolved` `after 14 min`, rows freeze. Back shows the list without it.
 - Details of a check that recovers: status `circle-check` `ok` `Up`, `for <1 min`, page stays. Deleted (404): `muted` `This check no longer exists.` in the message block.
 - The websocket only says that something changed: refetch the counts and the list concerned, at most once per second.
+- It asks for the creations, deletions, edits and status changes of checks, and for the incidents, never for the runs that change nothing: while nothing changes, only pings come. The page of a check follows the runs of that check while it is open. Everything is read again once an hour in case a message was lost, every 5 minutes with a server before 0.81, which announces every run.
 
 ### 6.8 Tests from a computer
 - `scripts/remote.py` shows the screen and touches it: over USB on any display, over the network on a test build only (`make build TEST=1`), where nothing asks for a code. Nobody else gets a remote view: no page, no setting. Its command `report` opens the report page as two fingers do (the emulator has one finger).

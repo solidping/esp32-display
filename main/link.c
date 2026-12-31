@@ -27,7 +27,8 @@
 #define TIMEOUT_MS 10000
 #define SILENCE_MS 40000        // the server sends a ping every 25 s
 #define FETCH_PAUSE_MS 1000     // at most one refresh per second, whatever the server says
-#define FETCH_ANYWAY_MS 300000  // in case a message was lost
+#define FETCH_ANYWAY_MS 3600000 // in case a message was lost
+#define FETCH_ANYWAY_OLD_MS 300000 // the same with a server that also announces every run, and maybe not every change
 #define POLL_MS 30000           // without a websocket
 #define SOCKET_REFUSED_MS 600000 // how long to do without one when the server has live updates disabled
 #define MESSAGE_SIZE 2048
@@ -51,6 +52,7 @@ static int64_t s_socket_refused_until;
 
 static char s_check[UID_SIZE]; // the check whose page is open, under the lock
 static volatile bool s_check_due;
+static volatile bool s_check_moved; // another one than the websocket follows
 
 typedef struct {
     esp_transport_handle_t network;
@@ -61,6 +63,8 @@ typedef struct {
     int close_code;
     bool incidents_due;
     bool checks_due;
+    bool only_changes;        // the server leaves out the runs that change nothing
+    char followed[UID_SIZE];  // the check whose runs it announces too
 } live_t;
 
 void link_reset(void)
@@ -279,6 +283,7 @@ void plat_open_check(const char *uid)
         state.details.state = DETAILS_LOADING;
         s_check_due = true;
     }
+    s_check_moved = true;
 }
 
 static bool send_frame(live_t *live, ws_transport_opcodes_t opcode, const char *data, int length)
@@ -286,11 +291,48 @@ static bool send_frame(live_t *live, ws_transport_opcodes_t opcode, const char *
     return esp_transport_ws_send_raw(live->socket, opcode | WS_TRANSPORT_OPCODES_FIN, data, length, TIMEOUT_MS) == length;
 }
 
-static bool subscribe(live_t *live, const char *entity)
+static bool send_text(live_t *live, const char *text)
 {
-    char text[64];
-    int length = snprintf(text, sizeof(text), "{\"type\":\"subscribe\",\"entity\":\"%s\"}", entity);
-    return send_frame(live, WS_TRANSPORT_OPCODES_TEXT, text, length);
+    char copy[128]; // the transport masks the text in place, and a constant is in flash: writing there is a crash
+    size_t length = strlcpy(copy, text, sizeof(copy));
+    return length < sizeof(copy) && send_frame(live, WS_TRANSPORT_OPCODES_TEXT, copy, length);
+}
+
+// Without the kind `results`, a check that runs and changes nothing sends nothing.
+static bool subscribe(live_t *live)
+{
+    return send_text(live, "{\"type\":\"subscribe\",\"entity\":\"incidents\"}") &&
+           send_text(live, "{\"type\":\"subscribe\",\"entity\":\"checks\","
+                           "\"kinds\":[\"created\",\"deleted\",\"config\",\"status\"]}");
+}
+
+// The page of a check shows its last run: the server announces all of them while the page is open.
+static bool follow_check(live_t *live)
+{
+    if (!s_check_moved) {
+        return true;
+    }
+    s_check_moved = false;
+    char uid[UID_SIZE];
+    char text[64 + UID_SIZE];
+    state_lock();
+    strlcpy(uid, s_check, sizeof(uid));
+    state_unlock();
+    if (strcmp(uid, live->followed) == 0) {
+        return true;
+    }
+    if (live->followed[0] != '\0') {
+        snprintf(text, sizeof(text), "{\"type\":\"unsubscribe\",\"entity\":\"check\",\"uid\":\"%s\"}", live->followed);
+        if (!send_text(live, text)) {
+            return false;
+        }
+    }
+    strlcpy(live->followed, uid, sizeof(live->followed));
+    if (uid[0] == '\0') {
+        return true;
+    }
+    snprintf(text, sizeof(text), "{\"type\":\"subscribe\",\"entity\":\"check\",\"uid\":\"%s\"}", uid);
+    return send_text(live, text);
 }
 
 static bool open_socket(live_t *live)
@@ -320,7 +362,7 @@ static bool open_socket(live_t *live)
         ESP_LOGW(TAG, "no websocket, HTTP status %d", esp_transport_ws_get_upgrade_request_status(live->socket));
         return false;
     }
-    return subscribe(live, "incidents") && subscribe(live, "checks");
+    return subscribe(live);
 }
 
 static void close_socket(live_t *live)
@@ -334,7 +376,7 @@ static void close_socket(live_t *live)
     }
 }
 
-// A result that changed nothing: the server sends one for each run of a check.
+// A result that changed nothing: servers before 0.81 send one for each run of a check, whatever the kinds asked for.
 static bool is_only_results(const cJSON *message)
 {
     const cJSON *kinds = cJSON_GetObjectItemCaseSensitive(message, "kinds");
@@ -350,9 +392,11 @@ static void handle(live_t *live)
     if (type != NULL && strcmp(type, "hello") == 0) {
         set_link(LINK_LIVE);
     } else if (type != NULL && strcmp(type, "resync") == 0) {
-        live->incidents_due = live->checks_due = true;
+        live->incidents_due = live->checks_due = s_check_due = true;
+    } else if (type != NULL && strcmp(type, "subscribed") == 0) {
+        live->only_changes |= cJSON_GetObjectItemCaseSensitive(message, "kinds") != NULL;
     } else if (type != NULL && entity != NULL && strcmp(type, "update") == 0) {
-        s_check_due = s_check_due || strcmp(entity, "checks") == 0;
+        s_check_due = s_check_due || strcmp(entity, "check") == 0;
         if (!is_only_results(message)) {
             live->incidents_due |= strcmp(entity, "incidents") == 0;
             live->checks_due |= strcmp(entity, "checks") == 0;
@@ -426,14 +470,20 @@ static void follow(live_t *live)
 {
     int64_t last_heard = plat_uptime_ms();
     int64_t last_fetch = last_heard;
+    int64_t last_full = last_heard;
+    s_check_moved = true; // a new connection follows no check yet
     while (may_run()) {
         int64_t now = plat_uptime_ms();
         if (now - last_heard >= SILENCE_MS) {
             ESP_LOGW(TAG, "the server does not answer any more");
             return;
         }
-        if (now - last_fetch >= FETCH_ANYWAY_MS) {
+        if (now - last_full >= (live->only_changes ? FETCH_ANYWAY_MS : FETCH_ANYWAY_OLD_MS)) {
+            last_full = now;
             live->incidents_due = live->checks_due = true;
+        }
+        if (!follow_check(live)) {
+            return;
         }
         bool waits = state.details.state == DETAILS_LOADING && s_check_due;
         if (waits || ((live->incidents_due || live->checks_due || s_check_due) && now - last_fetch >= FETCH_PAUSE_MS)) {
