@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.0](https://github.com/solidping/esp32-display/compare/v0.11.0...v0.12.0) (2026-12-31)
+
+
+### Features
+
+* support the Waveshare ESP32-C6-LCD-1.47 ([#37](https://github.com/solidping/esp32-display/issues/37)) ([54a7a9e](https://github.com/solidping/esp32-display/commit/54a7a9e9c3fadb34eef7888af98daa120b4e8875))
+
 ## [0.11.0](https://github.com/solidping/esp32-display/compare/v0.10.0...v0.11.0) (2026-12-31)
 
 
