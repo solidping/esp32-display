@@ -79,6 +79,11 @@ void plat_update(void)
 }
 
 void plat_set_update_frequency(int every_h) { fake_store.update.every_h = every_h; }
+void plat_set_test_versions(bool alpha, bool health)
+{
+    fake_store.update.alpha = alpha;
+    fake_store.update.health = health;
+}
 void plat_sign_out(void) { fake_store.signed_in = fake_store.loaded = false; }
 
 void plat_report(report_reason_t reason)

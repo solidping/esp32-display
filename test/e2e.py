@@ -120,16 +120,27 @@ def type_text(display, text):
 
 
 class Updates(http.server.SimpleHTTPRequestHandler):
-    """The site of the updates."""
+    """The site of the updates, and the one that takes the health reports."""
 
     seconds = 0  # that a firmware takes
     is_down_after_firmware = False
     is_down = False
+    looks = []
+    health = []
 
     def __init__(self, *args):
         super().__init__(*args, directory=SITE)
 
+    def do_POST(self):
+        body = self.rfile.read(int(self.headers["Content-Length"]))
+        check("reports its health to the right address", self.path == "/pings")
+        Updates.health.append(json.loads(body))
+        self.send_response(204)
+        self.end_headers()
+
     def do_GET(self):
+        if self.path.endswith(".json"):
+            Updates.looks.append(self.path)
         if Updates.is_down:
             self.send_error(503)
             return
@@ -147,8 +158,9 @@ class Updates(http.server.SimpleHTTPRequestHandler):
         pass
 
 
-def publish(version):
-    """The firmware under test with another version, published like a release."""
+def publish(version, channel="alpha"):
+    """The firmware under test with another version, published like a release. Without a channel, it is for the displays
+    that take no test version."""
     with open(os.path.join(ROOT, "dist", "solidping-display-qemu.bin"), "rb") as file:
         flash = file.read()
     # At its end: a checksum (the XOR of its bytes), then the SHA-256 of all of it.
@@ -161,7 +173,7 @@ def publish(version):
     with open(path, "wb") as file:
         file.write(flash[:0x20000] + app + hashlib.sha256(app).digest())
     subprocess.run(
-        ["node", os.path.join(ROOT, "scripts", "publish.mjs"), SITE, "qemu", path],
+        ["node", os.path.join(ROOT, "scripts", "publish.mjs"), SITE, "qemu", path, channel],
         env={**os.environ, "UPDATE_KEY": UPDATE_KEY},
         check=True,
     )
@@ -196,16 +208,35 @@ def updates(console):
 
     first = version()
 
-    publish("90.0.1")
+    publish("90.0.1", "")
     change("qemu.json", lambda data: data.replace(b"90.0.1", b"90.0.4"))
     update()
     until("refuses an update that is not signed", lambda: "90.0.4 refused: wrong signature" in console.log())
-    publish("90.0.1")
+    publish("90.0.1", "")
     change("qemu-90.0.1.bin", lambda data: data[:500000] + b"damaged" + data[500007:])
     update()
     until("refuses a damaged update", lambda: console.status()["updateResult"] == "not installed", 90)
     picture(console, "14-update-refused")
     check("still runs the same version", version() == first)
+    check("only looks for released versions", set(Updates.looks) == {"/update/qemu.json"})
+    check("reports nothing unless asked", not Updates.health)
+
+    # The test versions, in Settings, Updates: the display opened it to say that the update failed.
+    console.tap(160, 126)
+    time.sleep(0.5)
+    console.tap(160, 70)
+    picture(console, "14-test-versions")
+    check("takes test versions, and reports", console.status()["testVersions"] and console.status()["healthReports"])
+    health = until("reports its health", lambda: Updates.health)[0]
+    print(health)
+    check("names itself by a random number", re.fullmatch(
+        "[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}", health["installUid"]))
+    check("says what it runs", health["version"] == first and health["context"] == {
+        "board": "qemu", "channel": "alpha", "startReason": "power-on", "connected": True, "givenUp": ""})
+    check("counts", health["metrics"]["uptimeSeconds"] > 60 and health["metrics"]["lowestFreeMemory"] > 10000
+          and health["metrics"]["crashes"] == health["metrics"]["installs"] == 0)
+    check("says nothing else", health.keys() == {"schemaVersion", "installUid", "date", "version", "context", "metrics"}
+          and health["metrics"].keys() == {"uptimeSeconds", "crashes", "installs", "lowestFreeMemory"})
 
     publish("90.0.1")
     Updates.seconds = 12
@@ -217,6 +248,9 @@ def updates(console):
     Updates.seconds = 0
     says("runs the new version, and keeps it", "version 90.0.1 works, it is kept")
     check("says its version", version() == "90.0.1")
+    until("reports the new version once it is kept", lambda: Updates.health[-1]["version"] == "90.0.1")
+    check("in the name of the same display", Updates.health[-1]["installUid"] == health["installUid"]
+          and Updates.health[-1]["metrics"]["installs"] == 1)
     check("starts without a sound after an update", "start sound" not in console.log())
     until("is live after an update", lambda: console.status()["link"] == "live")
     update()
@@ -225,12 +259,15 @@ def updates(console):
     # One that cannot look for the next one.
     publish("90.0.2")
     Updates.is_down_after_firmware = True
-    says("starts a version that does not work", "App version:      90.0.2", "update")
-    says("gives it up", "going back to the previous one")
-    says("starts the one before", "App version:      90.0.1")
+    for time_ in ("first", "second"):
+        Updates.is_down = False
+        says(f"starts a version that does not work, for the {time_} time", "App version:      90.0.2", "update")
+        says("goes back", "going back to the previous one")
+        says("starts the one before", "App version:      90.0.1")
     Updates.is_down = Updates.is_down_after_firmware = False
     says("does not try it again", "90.0.2 did not work on this display", "update")
     until("says so", lambda: console.status()["updateResult"] == "not installed")
+    until("reports the version it gave up", lambda: Updates.health[-1]["context"]["givenUp"] == "90.0.2")
     server.shutdown()
 
 

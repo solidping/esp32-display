@@ -53,6 +53,11 @@ void plat_ask_access_cancel(void) {}
 void plat_sign_out(void) {}
 void plat_update(void) { fake_store.update.step = STEP_RUNNING; }
 void plat_set_update_frequency(int every_h) { fake_store.update.every_h = every_h; }
+void plat_set_test_versions(bool alpha, bool health)
+{
+    fake_store.update.alpha = alpha;
+    fake_store.update.health = health;
+}
 void plat_open_check(const char *uid) {}
 
 void plat_report(report_reason_t reason)
@@ -370,6 +375,24 @@ static void update_frequency(void)
 {
     settings_updates();
     tap(160, 74);
+}
+
+static void test_versions(void)
+{
+    settings_updates();
+    tap(160, 126);
+}
+
+static void test_versions_on(void)
+{
+    test_versions();
+    tap(160, 74);
+}
+
+static void updates_test(void)
+{
+    test_versions_on();
+    tap(20, 20);
 }
 
 static void update_frequency_top(void)
@@ -745,6 +768,9 @@ static const struct {
     {"settings-sign-out", sign_out},
     {"settings-updates", settings_updates},
     {"settings-update-frequency", update_frequency},
+    {"settings-test-versions", test_versions},
+    {"settings-test-versions-on", test_versions_on},
+    {"updates-test", updates_test},
     {"settings-about", settings_about},
     {"updating", updating},
     {"boot", boot},
@@ -1090,6 +1116,20 @@ static void check_update_frequency(void)
     expect_that("the first one turns them off", fake_store.update.every_h == 0 && shows(lv_screen_active(), "When you ask"));
 }
 
+static void check_test_versions(void)
+{
+    const update_t *update = &fake_store.update;
+    start();
+    test_versions_on();
+    expect("the test versions", PAGE_TEST_VERSIONS);
+    expect_that("a test comes with its reports", update->alpha && update->health);
+    tap(160, 170);
+    expect_that("the reports turn off alone", update->alpha && !update->health);
+    tap(160, 170);
+    tap(160, 74);
+    expect_that("the reports go on without the test versions", !update->alpha && update->health);
+}
+
 static void check_language(void)
 {
     start();
@@ -1275,7 +1315,7 @@ static const struct {
     const char *name;
     void (*run)(void);
 } CHECKS[] = {
-    {"quick taps", check_quick_taps}, {"language", check_language}, {"update frequency", check_update_frequency}, {"last contact", check_heard}, {"a check without data", check_silent},
+    {"quick taps", check_quick_taps}, {"language", check_language}, {"update frequency", check_update_frequency}, {"test versions", check_test_versions}, {"last contact", check_heard}, {"a check without data", check_silent},
     {"two fingers: the hold", check_hold}, {"report", check_report},
     {"report, signed out", check_signed_out}, {"report, access lost", check_access_lost},
     {"report, password", check_password}, {"report, approval", check_approve},

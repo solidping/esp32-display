@@ -11,6 +11,7 @@
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "health.h"
 #include "link.h"
 #include "log.h"
 #include "name.h"
@@ -85,6 +86,7 @@ void app_main(void)
     log_init();
     state_init();
     settings_init();
+    health_init();
     prefs_t prefs;
     settings_load_prefs(&prefs);
     load_state();

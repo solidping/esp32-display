@@ -14,6 +14,7 @@
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "health.h"
 #include "mbedtls/base64.h"
 #include "monocypher-ed25519.h"
 #include "parse.h"
@@ -28,21 +29,30 @@
 #define DEFAULT_EVERY_H 24
 #define RETRY_S HOUR_S
 #define CONFIRM_RETRY_MS 20000 // each one logs its error, and the log kept in memory is short
+#define TRIES_MAX 2 // the first failure may be somebody who unplugged the display
 #define UNUSED_MS (60 * 1000)        // without a touch: nobody uses the display
 #define UNUSED_SETUP_MS (600 * 1000) // someone looks for a password, or approves the display on a phone
 
 static const char *TAG = "update";
 
-// {CONFIG_DISPLAY_UPDATE_URL}/{board}.json, written by scripts/publish.mjs. The signature covers the three
-// other values: neither the site nor who answers in its place can choose what the display runs.
+// {CONFIG_DISPLAY_UPDATE_URL}/{board}.json, or {board}-alpha.json for the version being tested, written by
+// scripts/publish.mjs. The signature covers the board and the two other values: neither the site nor who answers in its
+// place can choose what the display runs.
 typedef struct {
     char version[32];
     char sha256[65];
 } release_t;
 
+// The last version installed, kept beside the settings.
+typedef struct {
+    char version[32];
+    uint8_t times;
+} tried_t;
+
 static uint8_t s_key[32];
 static esp_timer_handle_t s_deadline;
 static volatile bool s_requested;
+static volatile bool s_on_trial;
 
 static bool parse_version(const char *text, unsigned out[3])
 {
@@ -64,6 +74,36 @@ static bool is_newer(const char *version, const char *than)
     return false;
 }
 
+int update_tries(const char *version)
+{
+    tried_t tried = {0};
+    settings_load("tried", &tried, sizeof(tried));
+    return strcmp(tried.version, version) == 0 ? tried.times : 0;
+}
+
+static void count_try(const char *version)
+{
+    tried_t tried = {.times = update_tries(version) + 1};
+    strlcpy(tried.version, version, sizeof(tried.version));
+    settings_store("tried", &tried, sizeof(tried));
+}
+
+void update_given_up(char out[32])
+{
+    esp_app_desc_t failed;
+    const esp_partition_t *partition = esp_ota_get_last_invalid_partition();
+    out[0] = '\0';
+    if (partition != NULL && esp_ota_get_partition_description(partition, &failed) == ESP_OK &&
+        is_newer(failed.version, esp_app_get_description()->version) && update_tries(failed.version) >= TRIES_MAX) {
+        strlcpy(out, failed.version, 32);
+    }
+}
+
+bool update_is_on_trial(void)
+{
+    return s_on_trial;
+}
+
 static bool decode(const char *text, uint8_t *out, size_t size)
 {
     size_t written;
@@ -74,7 +114,11 @@ static bool decode(const char *text, uint8_t *out, size_t size)
 static bool look(release_t *release)
 {
     static api_t api;
-    if (!api_request(&api, CONFIG_DISPLAY_UPDATE_URL "/" CONFIG_DISPLAY_BOARD_ID ".json", NULL, NULL)) {
+    state_lock();
+    bool alpha = state.update.alpha;
+    state_unlock();
+    if (!api_request(&api, alpha ? CONFIG_DISPLAY_UPDATE_URL "/" CONFIG_DISPLAY_BOARD_ID "-alpha.json"
+                                 : CONFIG_DISPLAY_UPDATE_URL "/" CONFIG_DISPLAY_BOARD_ID ".json", NULL, NULL)) {
         return false;
     }
     char encoded[96];
@@ -106,10 +150,9 @@ static step_t compare(const release_t *release)
         ESP_LOGI(TAG, "version %s is up to date", running);
         return STEP_DONE;
     }
-    esp_app_desc_t failed;
-    const esp_partition_t *partition = esp_ota_get_last_invalid_partition();
-    if (partition != NULL && esp_ota_get_partition_description(partition, &failed) == ESP_OK &&
-        strncmp(failed.version, release->version, sizeof(failed.version)) == 0) {
+    char given_up[32];
+    update_given_up(given_up);
+    if (strcmp(given_up, release->version) == 0) {
         ESP_LOGW(TAG, "version %s did not work on this display, waiting for the next one", release->version);
         return STEP_REFUSED;
     }
@@ -217,6 +260,7 @@ static void install(const release_t *release)
         return;
     }
     if (esp_ota_set_boot_partition(partition) == ESP_OK) {
+        count_try(release->version);
         ESP_LOGI(TAG, "restarting on version %s", release->version);
         esp_restart();
     }
@@ -228,10 +272,21 @@ static void give_up(void *arg)
     esp_ota_mark_app_invalid_rollback_and_reboot();
 }
 
-// The first start of a new firmware: it is kept once it proved that it can be replaced.
+// Between two looks.
+static void idle(void)
+{
+    health_tick();
+    vTaskDelay(pdMS_TO_TICKS(1000));
+}
+
+// The first start of a new firmware: it is kept once it proved that it can be replaced. Not at once: one that crashes
+// a little later, at every start, would never get to its next update.
 static void confirm(void)
 {
     static release_t release;
+    while (esp_timer_get_time() < CONFIG_DISPLAY_UPDATE_KEEP_S * 1000000LL) {
+        vTaskDelay(pdMS_TO_TICKS(1000));
+    }
     while (!is_online()) {
         vTaskDelay(pdMS_TO_TICKS(1000));
     }
@@ -239,6 +294,7 @@ static void confirm(void)
         vTaskDelay(pdMS_TO_TICKS(CONFIRM_RETRY_MS));
     }
     esp_timer_stop(s_deadline);
+    s_on_trial = false;
     ESP_ERROR_CHECK(esp_ota_mark_app_valid_cancel_rollback());
     ESP_LOGI(TAG, "version %s works, it is kept", esp_app_get_description()->version);
 }
@@ -262,7 +318,7 @@ static void wait(int seconds)
         if (esp_timer_get_time() - start >= least_s * 1000000 + least_s * 250 * extra) {
             return;
         }
-        vTaskDelay(pdMS_TO_TICKS(1000));
+        idle();
     }
 }
 
@@ -279,13 +335,13 @@ static bool may_look(void)
 static void run(void *arg)
 {
     static release_t release;
-    if (s_deadline != NULL) {
+    if (s_on_trial) {
         confirm();
     }
     wait(CONFIG_DISPLAY_UPDATE_DELAY_S);
     while (true) {
         while (!may_look()) {
-            vTaskDelay(pdMS_TO_TICKS(1000));
+            idle();
         }
         s_requested = false;
         bool answered = look(&release);
@@ -316,6 +372,8 @@ void update_init(void)
     state_lock();
     state.update.possible = possible;
     state.update.every_h = settings.manual_updates ? 0 : settings.update_every_h ?: DEFAULT_EVERY_H;
+    state.update.alpha = settings.alpha;
+    state.update.health = settings.health;
     state_unlock();
     if (!possible) {
         ESP_LOGW(TAG, "built without an update key: no updates");
@@ -323,6 +381,7 @@ void update_init(void)
         return;
     }
     if (is_new) {
+        s_on_trial = true;
         // A timer, so that a new firmware whose tasks hang is given up too.
         const esp_timer_create_args_t args = {.callback = give_up, .name = "update"};
         ESP_ERROR_CHECK(esp_timer_create(&args, &s_deadline));
@@ -346,5 +405,12 @@ void plat_set_update_frequency(int every_h)
     state.update.every_h = every_h;
     settings.manual_updates = every_h == 0;
     settings.update_every_h = every_h;
+    settings_save();
+}
+
+void plat_set_test_versions(bool alpha, bool health)
+{
+    state.update.alpha = settings.alpha = alpha;
+    state.update.health = settings.health = health;
     settings_save();
 }

@@ -261,6 +261,27 @@ S(T_WHEN_YOU_ASK, "When you ask", "À la demande", "Auf Anfrage", "A petición",
 S(T_EVERY_HOURS, "Every hour|Every %d hours", "Toutes les heures|Toutes les %d heures", "Jede Stunde|Alle %d Stunden",
   "Cada hora|Cada %d horas", "Ogni ora|Ogni %d ore", "A cada hora|A cada %d horas",
   "Co godzinę|Co %d godziny|Co %d godzin", "Elk uur|Elke %d uur")
+S(T_TEST_VERSIONS, "Test versions", "Versions de test", "Testversionen", "Versiones de prueba", "Versioni di prova",
+  "Versões de teste", "Wersje testowe", "Testversies")
+S(T_ON, "On", "Activé", "Ein", "Activado", "Attivo", "Ligado", "Włączony", "Aan")
+S(T_TEST_VERSIONS_TEXT, "New versions before everyone gets them. They may not work well.",
+  "Les nouvelles versions avant tout le monde. Elles peuvent mal marcher.",
+  "Neue Versionen vor allen anderen. Sie funktionieren vielleicht nicht gut.",
+  "Las nuevas versiones antes que nadie. Pueden funcionar mal.",
+  "Le nuove versioni prima di tutti. Possono funzionare male.",
+  "As novas versões antes de todos. Podem funcionar mal.",
+  "Nowe wersje wcześniej niż u innych. Mogą działać źle.",
+  "Nieuwe versies eerder dan iedereen. Ze werken misschien niet goed.")
+S(T_HEALTH_REPORTS, "Health reports", "Rapports de santé", "Zustandsberichte", "Informes de estado",
+  "Rapporti di stato", "Relatórios de saúde", "Raporty o stanie", "Statusrapporten")
+S(T_HEALTH_REPORTS_TEXT, "To SolidPing: version, uptime, crashes, memory. Not your network or checks.",
+  "À SolidPing : version, durée, plantages, mémoire. Ni réseau, ni checks.",
+  "An SolidPing: Version, Laufzeit, Abstürze, Speicher. Weder Netzwerk noch Checks.",
+  "A SolidPing: versión, tiempo activo, fallos, memoria. Ni su red ni sus checks.",
+  "A SolidPing: versione, tempo attivo, arresti, memoria. Né rete né check.",
+  "Para o SolidPing: versão, tempo ativo, falhas, memória. Nem rede nem checks.",
+  "Do SolidPing: wersja, czas pracy, awarie, pamięć. Bez sieci i kontroli.",
+  "Naar SolidPing: versie, looptijd, crashes, geheugen. Niet je netwerk of checks.")
 S(T_NOT_IN_BUILD, "Not in this build", "Pas dans cette version", "Nicht in dieser Version", "No en esta versión",
   "Non in questa versione", "Não nesta versão", "Nie w tej wersji", "Niet in deze versie")
 S(T_NO_UPDATES_TEXT, "This build does not update itself. Install a new version over USB.",
