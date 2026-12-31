@@ -78,6 +78,37 @@ void wifi_init(void)
     ESP_ERROR_CHECK(esp_wifi_set_ps(WIFI_PS_NONE));
 }
 
+void wifi_hotspot_start(const char *ssid)
+{
+    static esp_netif_t *hotspot;
+    if (hotspot == NULL) {
+        hotspot = esp_netif_create_default_wifi_ap();
+        esp_netif_ip_info_t ip = {
+            .ip.addr = HOTSPOT_IP,
+            .gw.addr = HOTSPOT_IP,
+            .netmask.addr = ESP_IP4TOADDR(255, 255, 255, 0),
+        };
+        ESP_ERROR_CHECK(esp_netif_dhcps_stop(hotspot));
+        ESP_ERROR_CHECK(esp_netif_set_ip_info(hotspot, &ip));
+        ESP_ERROR_CHECK(esp_netif_dhcps_start(hotspot));
+    }
+    wifi_config_t config = {
+        .ap = {
+            .channel = 1, // or the one of the network, once joined
+            .authmode = WIFI_AUTH_OPEN,
+            .max_connection = 4,
+        },
+    };
+    strlcpy((char *)config.ap.ssid, ssid, sizeof(config.ap.ssid));
+    ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_APSTA));
+    ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_AP, &config));
+}
+
+void wifi_hotspot_stop(void)
+{
+    ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_STA));
+}
+
 static bool is_enterprise(wifi_auth_mode_t mode)
 {
     switch (mode) {

@@ -9,6 +9,11 @@
 #define BANNER_MS 10000
 #define RESOLVED_MS 10000
 #define TOUCHED_MS 15000 // a touch as recent as this: do not cover what the person looks at
+#ifdef UI_SMALL
+#define HEIGHT 172
+#else
+#define HEIGHT 240
+#endif
 #define DEAF_MS 600      // a finger on its way must not press a button that has just appeared
 #define SILENCE_MS 30000 // between two sounds
 #define BLINK_MS 800
@@ -118,6 +123,7 @@ void alert_board(const board_t *board)
     s_drawn = CLOSED;
 }
 
+#ifndef UI_SMALL
 static bool is_deaf(void)
 {
     return plat_uptime_ms() - s_opened_ms < DEAF_MS;
@@ -146,6 +152,7 @@ static void on_details(lv_event_t *event)
     }
     s_state = CLOSED;
 }
+#endif
 
 static void title(char *out, size_t size)
 {
@@ -160,15 +167,16 @@ static void one_incident(uint32_t color)
     lv_point_t size;
     lv_text_get_size(&size, incident->name, &font_xl, 0, 0, 288, LV_TEXT_FLAG_NONE);
     if (size.y <= 2 * lv_font_get_line_height(&font_xl)) {
-        paragraph(s_root, 16, 44, 288, 2, &font_xl, color, incident->name);
+        paragraph(s_root, 16, HEIGHT == 240 ? 44 : 38, 288, 2, &font_xl, color, incident->name);
     } else {
-        paragraph(s_root, 16, 44, 288, 3, &font_lg, color, incident->name);
+        paragraph(s_root, 16, HEIGHT == 240 ? 44 : 38, 288, HEIGHT == 240 ? 3 : 2, &font_lg, color, incident->name);
     }
     snprintf(line, sizeof(line), "%s%s%s · #%d", tr(look->word), incident->region[0] != '\0' ? " · " : "", incident->region,
              incident->number);
-    icon(s_root, 16, 120, color, look->icon);
-    text(s_root, 44, 120, 260, 20, &font_md, color, line);
-    paragraph(s_root, 16, 146, 288, 2, &font_sm, color, incident->reason);
+    int y = HEIGHT == 240 ? 120 : 112;
+    icon(s_root, 16, y, color, look->icon);
+    text(s_root, 44, y, 260, 20, &font_md, color, line);
+    paragraph(s_root, 16, y + (HEIGHT == 240 ? 26 : 22), 288, 2, &font_sm, color, incident->reason);
 }
 
 static void several_incidents(uint32_t color)
@@ -190,7 +198,7 @@ static void draw_full(void)
 {
     bool resolved = s_state == RESOLVED;
     uint32_t color = resolved ? C_FG : is_red() ? C_WHITE : C_BG;
-    s_root = box(lv_layer_top(), 0, 0, 320, 240);
+    s_root = box(lv_layer_top(), 0, 0, 320, HEIGHT);
     lv_obj_set_clickable(s_root, true); // nothing goes through
     set_fill(s_root, resolved ? C_PANEL : is_red() ? C_DOWN_FILL : C_DEGRADED);
 
@@ -204,6 +212,7 @@ static void draw_full(void)
         several_incidents(color);
     }
 
+#ifndef UI_SMALL
     lv_obj_t *dismiss = panel(s_root, 8, 188, resolved ? 304 : 148, 44, resolved ? C_INPUT : C_BG);
     lv_obj_center(text(dismiss, 0, 0, 0, 20, &font_md, color, tr(T_DISMISS)));
     on_click(dismiss, on_dismiss, NULL);
@@ -219,6 +228,7 @@ static void draw_full(void)
     lv_obj_center(text(details, 0, 0, 0, 20, &font_md, is_red() ? C_BG : C_FG,
                        tr(s_news.count == 1 ? T_DETAILS : T_VIEW_ALL)));
     on_click(details, on_details, NULL);
+#endif
 }
 
 static void draw_banner(void)
@@ -226,7 +236,9 @@ static void draw_banner(void)
     uint32_t color = is_red() ? C_WHITE : C_BG;
     s_root = box(lv_layer_top(), 0, 0, 320, 44);
     set_fill(s_root, is_red() ? C_DOWN_FILL : C_DEGRADED);
+#ifndef UI_SMALL
     on_click(s_root, on_details, NULL);
+#endif
     char value[NAME_SIZE + 32];
     title(value, sizeof(value));
     if (s_news.count == 1) {
@@ -234,9 +246,13 @@ static void draw_banner(void)
         snprintf(value + len, sizeof(value) - len, ": %s", s_news.list[0].name);
     }
     icon(s_root, 14, 12, color, ICON_BELL_RING);
+#ifdef UI_SMALL
+    text(s_root, 44, 12, 264, 20, &font_md, color, value);
+#else
     text(s_root, 44, 12, 196, 20, &font_md, color, value);
     icon(s_root, 286, 12, color, ICON_X);
     hit_area(s_root, 272, 0, 48, 44, on_dismiss, NULL);
+#endif
 }
 
 void alert_tick(void)

@@ -8,12 +8,23 @@
 
 #ifdef ESP_PLATFORM
 #include "esp_attr.h"
+#include "esp_heap_caps.h"
+#include "sdkconfig.h"
 #define BIG EXT_RAM_BSS_ATTR // for the large variables: the internal memory is for the network and the screen
+#ifdef CONFIG_SPIRAM
+#define BIG_CAPS MALLOC_CAP_SPIRAM // the same, for heap_caps_malloc
+#else
+#define BIG_CAPS MALLOC_CAP_8BIT
+#endif
 #else
 #define BIG
 #endif
 
-#define LISTED_MAX 50 // rows asked from the server, of each list
+#ifdef UI_SMALL
+#define LISTED_MAX 6 // rows asked from the server, of each list. There is no external memory.
+#else
+#define LISTED_MAX 50
+#endif
 #define NETWORKS_MAX 20
 #define UID_SIZE 40
 #define NAME_SIZE 200
@@ -161,6 +172,8 @@ typedef struct {
     network_t networks[NETWORKS_MAX];
     step_t join;
     step_t server_check;
+    bool hotspot;          // the setup from a phone is open (UI_SMALL)
+    char hotspot_name[33]; // empty until the phone can join it
     step_t approval; // STEP_RUNNING: the code is shown and waits
     char approval_code[16];
     char approval_url[200]; // to type
@@ -174,6 +187,7 @@ typedef struct {
     uint8_t brightness_incident; // while an incident is open
     uint8_t language;            // language_t
     bool show_heard;             // the time since the server was last heard, on the overview
+    bool flipped;                // the picture is upside down (UI_SMALL)
     // New fields go at the end: a display keeps what an older firmware saved.
 } prefs_t;
 

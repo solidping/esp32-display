@@ -2,6 +2,7 @@
 
 #include "esp_log.h"
 #include "esp_rom_sys.h"
+#include "sdkconfig.h"
 #include "soc/interrupts.h"
 #include "soc/soc.h"
 #include "soc/system_reg.h"
@@ -31,10 +32,22 @@ void board_draw(int x, int y, int width, int height, const void *pixels)
     s_on_drawn();
 }
 
+#ifdef CONFIG_DISPLAY_SMALL
+bool board_button(void)
+{
+    return false;
+}
+
+void board_flip(bool flipped)
+{
+    ESP_LOGI(TAG, "%s", flipped ? "upside down" : "upright");
+}
+#else
 int board_touch(int *x, int *y)
 {
     return 0;
 }
+#endif
 
 void board_backlight(int percent, int ramp_ms)
 {

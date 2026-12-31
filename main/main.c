@@ -16,6 +16,7 @@
 #include "log.h"
 #include "name.h"
 #include "plat.h"
+#include "portal.h"
 #include "remote.h"
 #include "report.h"
 #include "screen.h"
@@ -108,6 +109,12 @@ void app_main(void)
     console_init();
 #ifdef CONFIG_DISPLAY_REMOTE
     remote_init();
+#endif
+
+#ifdef CONFIG_DISPLAY_SMALL
+    if (settings.ssid[0] == '\0') {
+        portal_open();
+    }
 #endif
 
     while (true) {

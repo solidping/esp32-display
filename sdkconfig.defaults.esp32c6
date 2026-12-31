@@ -1,0 +1,17 @@
+# Added by ESP-IDF to sdkconfig.defaults for the boards with an ESP32-C6: 512 KB of memory for everything.
+CONFIG_COMPILER_OPTIMIZATION_SIZE=y
+# A connection only has buffers while something goes through it, which TLS 1.3 does not allow.
+CONFIG_MBEDTLS_SSL_PROTO_TLS1_3=n
+CONFIG_MBEDTLS_DYNAMIC_BUFFER=y
+CONFIG_MBEDTLS_SSL_OUT_CONTENT_LEN=4096
+CONFIG_ESP_WIFI_STATIC_RX_BUFFER_NUM=6
+CONFIG_ESP_WIFI_DYNAMIC_RX_BUFFER_NUM=16
+CONFIG_ESP_WIFI_DYNAMIC_TX_BUFFER_NUM=16
+CONFIG_ESP_WIFI_RX_BA_WIN=6
+# The code of the radio in flash: a little slower, 30 KB more for the rest.
+CONFIG_ESP_WIFI_IRAM_OPT=n
+CONFIG_ESP_WIFI_RX_IRAM_OPT=n
+CONFIG_LWIP_TCP_SND_BUF_DEFAULT=2880
+# The phones of the setup open many connections and send long headers.
+CONFIG_LWIP_MAX_SOCKETS=16
+CONFIG_HTTPD_MAX_REQ_HDR_LEN=2048

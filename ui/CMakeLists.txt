@@ -1,2 +1,11 @@
 file(GLOB sources *.c fonts/*.c)
+# The pages of the two interfaces: with touch, or small with one button.
+if(CONFIG_DISPLAY_SMALL)
+    list(FILTER sources EXCLUDE REGEX "/(keyboard|monitor|report|settings|setup)\\.c$")
+else()
+    list(FILTER sources EXCLUDE REGEX "/small\\.c$")
+endif()
 idf_component_register(SRCS ${sources} INCLUDE_DIRS . REQUIRES lvgl)
+if(CONFIG_DISPLAY_SMALL)
+    target_compile_definitions(${COMPONENT_LIB} PUBLIC UI_SMALL)
+endif()

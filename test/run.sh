@@ -21,3 +21,4 @@ fi
 test/qemu.sh
 trap 'docker rm -f esp32-display-qemu ${started:-} >/dev/null' EXIT
 SOLIDPING_CONTAINER=${started:-} test/e2e.py
+test/small.sh

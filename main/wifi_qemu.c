@@ -60,6 +60,14 @@ void wifi_join_forever(const char *ssid, const char *password)
     wifi_join(ssid, password);
 }
 
+void wifi_hotspot_start(const char *ssid)
+{
+}
+
+void wifi_hotspot_stop(void)
+{
+}
+
 bool wifi_is_online(int8_t *rssi, char address[16])
 {
     if (s_online) {

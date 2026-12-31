@@ -12,5 +12,5 @@ dd if="$FIRMWARE" of="$PARTS/boot.bin" bs=4096 count=9 2>/dev/null
 dd if="$FIRMWARE" of="$PARTS/slot.bin" bs=4096 skip=25 count=2 2>/dev/null
 dd if="$FIRMWARE" of="$PARTS/app.bin" bs=4096 skip=32 2>/dev/null
 
-uvx esptool --chip esp32s3 --port "$PORT" write-flash \
+uvx esptool --chip auto --port "$PORT" write-flash \
 	0x0 "$PARTS/boot.bin" 0x19000 "$PARTS/slot.bin" 0x20000 "$PARTS/app.bin"

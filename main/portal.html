@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SolidPing setup</title>
+<link rel="icon" href="data:,">
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #f5f7fb; --surface: #fff; --heading: #0b1220; --text: #3b4456; --muted: #5b6474;
+  --border: #cfd7e4; --accent: #175ee8; --tint: rgba(30, 100, 239, .08); --error: #b42318;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0d1527; --surface: #111a2c; --heading: #f1f5fb; --text: #c3cbd9; --muted: #94a0b6;
+    --border: #2b3a57; --accent: #57a8ff; --tint: rgba(87, 168, 255, .12); --error: #ff9a8f;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, sans-serif; }
+main { max-width: 440px; margin: 0 auto; padding: 24px 16px 40px; }
+h1 { margin: 0 0 4px; color: var(--heading); font-size: 24px; line-height: 1.25; }
+h1:focus { outline: none; }
+p { margin: 0 0 20px; }
+label, legend { display: block; margin: 0 0 6px; padding: 0; color: var(--heading); font-weight: 600; }
+fieldset { margin: 0 0 20px; padding: 0; border: 0; min-width: 0; }
+.field { margin-bottom: 20px; }
+input:not([type=radio], [type=checkbox]), select {
+  width: 100%; height: 48px; padding: 0 12px; border: 1px solid var(--border); border-radius: 8px;
+  background: var(--surface); color: var(--heading); font: inherit;
+}
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.networks { overflow: hidden; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
+.networks label {
+  display: flex; align-items: center; gap: 12px; min-height: 48px; margin: 0; padding: 8px 12px;
+  font-weight: 400;
+}
+.networks label + label { border-top: 1px solid var(--border); }
+.networks label:has(:checked) { background: var(--tint); }
+.networks label:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; }
+.networks input, .choice input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
+.choice { display: flex; align-items: center; gap: 12px; min-height: 44px; margin: 8px 0 0; font-weight: 400; }
+.choice + .note { margin: 0 0 0 32px; }
+.networks .name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.networks small { color: var(--muted); text-align: right; }
+.row { position: relative; }
+.row input { padding-right: 76px !important; }
+.row button { position: absolute; top: 2px; right: 2px; }
+button { min-height: 44px; border: 0; border-radius: 8px; font: inherit; font-weight: 600; cursor: pointer; }
+.primary { width: 100%; min-height: 48px; background: #175ee8; color: #fff; }
+.link { padding: 0 12px; background: none; color: var(--accent); }
+#rescan { margin-left: -12px; }
+#error { padding: 12px; border: 1px solid currentColor; border-radius: 8px; color: var(--error); }
+ol { margin: 0 0 24px; padding: 0; list-style: none; }
+ol li { display: flex; gap: 12px; padding: 8px 0; color: var(--muted); overflow-wrap: anywhere; }
+ol li::before { content: "○"; width: 20px; flex: none; text-align: center; }
+ol li.now { color: var(--heading); font-weight: 600; }
+ol li.now::before { content: "◐"; animation: turn 1.2s linear infinite; }
+ol li.ok::before { content: "✓"; }
+@keyframes turn { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { ol li.now::before { animation: none; } }
+.note { margin: 6px 0 0; color: var(--muted); font-size: 14px; }
+footer { margin-top: 32px; color: var(--muted); font-size: 14px; }
+</style>
+</head>
+<body>
+<main>
+  <section id="form-view" hidden>
+    <h1 tabindex="-1">Set up this display</h1>
+    <p>It then shows a code, to approve its access in SolidPing.</p>
+    <p id="error" role="alert" hidden></p>
+    <form id="form" novalidate>
+      <fieldset>
+        <legend>Wi-Fi network</legend>
+        <div class="networks" id="networks"></div>
+        <button type="button" class="link" id="rescan">Search again</button>
+      </fieldset>
+      <div class="field" id="other-field" hidden>
+        <label for="other">Network name</label>
+        <input id="other" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="field" id="password-field">
+        <label for="password">Wi-Fi password</label>
+        <div class="row">
+          <input id="password" type="password" maxlength="64" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false">
+          <button type="button" class="link" id="show" aria-pressed="false">Show</button>
+        </div>
+        <p class="note" id="password-note" hidden>Leave it empty to keep the saved password.</p>
+      </div>
+      <div class="field">
+        <label for="server">SolidPing server</label>
+        <input id="server" type="url" inputmode="url" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="field">
+        <label for="language">Language of the display</label>
+        <select id="language"></select>
+      </div>
+      <div class="field">
+        <label for="brightness">Brightness</label>
+        <select id="brightness"></select>
+      </div>
+      <div class="field">
+        <label for="brightness-incident">Brightness while an incident is open</label>
+        <select id="brightness-incident"></select>
+        <label class="choice"><input type="checkbox" id="flipped">Turn the picture upside down</label>
+      </div>
+      <div class="field">
+        <label for="updates">Automatic updates</label>
+        <select id="updates">
+          <option value="1">Every hour</option>
+          <option value="6">Every 6 hours</option>
+          <option value="12">Every 12 hours</option>
+          <option value="24">Every 24 hours</option>
+          <option value="48">Every 48 hours</option>
+          <option value="96">Every 96 hours</option>
+          <option value="0">Off</option>
+        </select>
+        <label class="choice"><input type="checkbox" id="alpha" aria-describedby="alpha-note">Install test versions</label>
+        <p class="note" id="alpha-note">New versions, before every display gets them. They may not work well.</p>
+        <label class="choice"><input type="checkbox" id="reports" aria-describedby="reports-note">Send reports to SolidPing</label>
+        <p class="note" id="reports-note">Version, model, uptime, crashes, free memory. Never your network, your server or your checks.</p>
+      </div>
+      <button class="primary">Save</button>
+    </form>
+  </section>
+
+  <section id="progress-view" hidden>
+    <h1 tabindex="-1">Connecting</h1>
+    <p>This takes up to a minute.</p>
+    <ol>
+      <li id="step-join"></li>
+      <li id="step-server"></li>
+    </ol>
+    <p id="lost" role="status" hidden>Your phone left the SolidPing hotspot. Join it again in your Wi-Fi settings: this page then continues.</p>
+  </section>
+
+  <section id="done-view" hidden>
+    <h1 tabindex="-1">The display is connected</h1>
+    <p id="summary"></p>
+    <p id="next"></p>
+    <p class="note">This window closes with the hotspot. To change the settings later, hold the button of the display for 5 seconds.</p>
+  </section>
+
+  <footer id="about"></footer>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const OTHER = " other"; // never a value sent to the display
+const ERRORS = {
+  wrongPassword: s => `The password of “${s.ssid}” was refused. Check it and try again.`,
+  joinFailed: s => `The display could not join “${s.ssid}”. Move it closer to the router, and check that the network has 2.4 GHz enabled.`,
+  serverUnreachable: s => `Wi-Fi works, but no SolidPing server answers at ${s.serverUrl}. Check the address.`,
+  notSolidPing: s => `${s.serverUrl} answers, but it is not a SolidPing server.`,
+  invalidSsid: () => "Choose a Wi-Fi network.",
+  invalidPassword: () => "A Wi-Fi password has at least 8 characters.",
+  invalidServerUrl: () => "The server address must start with https:// or http://.",
+  busy: () => "The display is still trying the previous settings. Wait a moment and try again.",
+  offline: () => "The display does not answer. Check that your phone is on the SolidPing hotspot.",
+};
+let networks = [];
+let polling = false;
+let saved = {}; // the network and the server of the last setup that worked
+const post = (path, body) => fetch(path, { method: "POST", headers: { "X-Setup": "1" }, body });
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+function show(view) {
+  for (const id of ["form-view", "progress-view", "done-view"]) $(id).hidden = id !== view;
+  $(view).querySelector("h1").focus();
+  scrollTo(0, 0);
+}
+
+function showError(error, status = {}) {
+  $("error").textContent = (ERRORS[error] || ERRORS.joinFailed)(status);
+  $("error").hidden = false;
+  $("error").scrollIntoView({ block: "center" });
+}
+
+const selected = () => document.querySelector("[name=network]:checked")?.value;
+const chosenSsid = () => selected() === OTHER ? $("other").value : selected() || "";
+// The display only uses its saved password again on the same network, for the same server.
+const mayKeepPassword = () => !!saved.ssid && chosenSsid() === saved.ssid
+  && $("server").value.trim() === saved.serverUrl;
+
+function updateFields() {
+  const network = networks.find(n => n.ssid === selected());
+  $("other-field").hidden = selected() !== OTHER;
+  $("password-field").hidden = !!network && !network.secured;
+  $("password-note").hidden = !mayKeepPassword();
+}
+
+function renderNetworks(wanted) {
+  const signal = rssi => rssi > -60 ? "Strong" : rssi > -75 ? "Medium" : "Weak";
+  const option = (value, name, detail, disabled) => {
+    const label = document.createElement("label");
+    const input = Object.assign(document.createElement("input"), { type: "radio", name: "network", value, disabled });
+    input.checked = value === wanted && !disabled;
+    const title = Object.assign(document.createElement("span"), { className: "name", textContent: name });
+    label.append(input, title, Object.assign(document.createElement("small"), { textContent: detail }));
+    return label;
+  };
+  $("networks").replaceChildren(
+    ...networks.map(n => option(n.ssid, n.ssid,
+      n.supported ? signal(n.rssi) + (n.secured ? "" : ", open") : "Not supported", !n.supported)),
+    option(OTHER, "Other network", "", false));
+  updateFields();
+}
+
+async function rescan() {
+  $("rescan").disabled = true;
+  $("rescan").textContent = "Searching…";
+  const wanted = selected();
+  try {
+    networks = (await (await post("/api/networks/scan")).json()).data;
+    renderNetworks(wanted);
+  } catch {
+    showError("offline");
+  }
+  $("rescan").disabled = false;
+  $("rescan").textContent = "Search again";
+}
+
+// Shows how far the display is. False when there is nothing more to wait for.
+function renderStatus(status) {
+  if (status.phase === "idle" || status.phase === "error") {
+    show("form-view");
+    if (status.phase === "error") showError(status.error, status);
+    return false;
+  }
+  if (status.phase === "done") {
+    $("summary").textContent = `It joined “${status.ssid}” and reaches ${status.serverUrl}.`;
+    $("next").textContent = status.signedIn ? "That’s all."
+      : "Now scan the code it shows, once your phone is back on its usual network, and approve the display in SolidPing.";
+    show("done-view");
+    return false;
+  }
+  const step = { joining: 0, checkingServer: 1 }[status.phase];
+  const texts = [
+    [`Joining “${status.ssid}”`, `Joined “${status.ssid}”`],
+    [`Checking ${status.serverUrl}`],
+  ];
+  ["step-join", "step-server"].forEach((id, i) => {
+    $(id).textContent = texts[i][step > i ? 1 : 0];
+    $(id).className = step > i ? "ok" : step === i ? "now" : "";
+  });
+  if ($("progress-view").hidden) show("progress-view");
+  return true;
+}
+
+async function poll() {
+  if (polling) return;
+  polling = true;
+  for (let misses = 0; ;) {
+    try {
+      const response = await fetch("/api/status", { cache: "no-store", signal: AbortSignal.timeout(4000) });
+      misses = 0;
+      $("lost").hidden = true;
+      const status = await response.json();
+      if (!renderStatus(status)) break;
+    } catch {
+      // Expected for a few seconds: the hotspot changes channel when the display joins the network.
+      if (++misses >= 4) $("lost").hidden = false;
+    }
+    await sleep(1000);
+  }
+  polling = false;
+}
+
+$("networks").addEventListener("change", updateFields);
+$("form").addEventListener("input", updateFields);
+// A test that says nothing proves nothing. The reports can still be turned off again.
+$("alpha").addEventListener("change", () => { if ($("alpha").checked) $("reports").checked = true; });
+$("rescan").addEventListener("click", rescan);
+$("show").addEventListener("click", () => {
+  const visible = $("password").type === "password";
+  $("password").type = visible ? "text" : "password";
+  $("show").textContent = visible ? "Hide" : "Show";
+  $("show").setAttribute("aria-pressed", visible);
+});
+
+$("form").addEventListener("submit", async event => {
+  event.preventDefault();
+  $("error").hidden = true;
+  const button = $("form").querySelector(".primary");
+  const ssid = chosenSsid();
+  const password = $("password-field").hidden ? "" : $("password").value;
+  const network = networks.find(n => n.ssid === ssid);
+  const keepsPassword = !password && mayKeepPassword();
+  if (network?.secured && password.length < 8 && !keepsPassword) return showError("invalidPassword");
+  button.disabled = true;
+  try {
+    const response = await post("/api/setup",
+      new URLSearchParams({
+        ssid, password, serverUrl: $("server").value.trim(),
+        language: $("language").value, flipped: +$("flipped").checked,
+        brightness: $("brightness").value, brightnessIncident: $("brightness-incident").value,
+        updateHours: $("updates").value, alpha: +$("alpha").checked, reports: +$("reports").checked,
+        ...(keepsPassword && { keepPassword: 1 }),
+      }));
+    if (response.ok) poll();
+    else showError((await response.text()).trim());
+  } catch {
+    showError("offline");
+  }
+  button.disabled = false;
+});
+
+// The current value may be none of the choices.
+function renderBrightness(id, value) {
+  const values = [...new Set([5, 10, 20, 40, 60, 80, 100, value])].sort((a, b) => a - b);
+  $(id).replaceChildren(...values.map(v => new Option(`${v}%`, v, false, v === value)));
+}
+
+async function start() {
+  try {
+    const status = await (await fetch("/api/status", { cache: "no-store" })).json();
+    networks = (await (await fetch("/api/networks")).json()).data;
+    $("server").value = status.serverUrl;
+    $("updates").value = status.updateHours;
+    $("language").replaceChildren(...status.languages.map((name, i) => new Option(name, i, false, i === status.language)));
+    renderBrightness("brightness", status.brightness);
+    renderBrightness("brightness-incident", status.brightnessIncident);
+    $("flipped").checked = status.flipped;
+    $("alpha").checked = status.alpha;
+    $("reports").checked = status.reports;
+    saved = { ssid: status.savedSsid, serverUrl: status.savedServerUrl };
+    $("about").textContent = `${status.name}, version ${status.version}`;
+    renderNetworks(status.ssid || status.savedSsid);
+    if (renderStatus(status)) poll();
+  } catch {
+    show("form-view");
+    showError("offline");
+  }
+}
+start();
+</script>
+</body>
+</html>

@@ -19,6 +19,9 @@
 #define LED_BLUE 0x0000ff
 #define LED_CYAN 0x00ffff
 #define LED_WHITE 0xffffff
+#define BOUNCE_MS 20 // of the contacts of a button
+#define PRESS_MS 1000 // longer is neither a press nor a hold: nothing happens
+#define HOLD_MS 5000
 #define UPDATE_COLOR_MS 500 // faster is a risk for people with photosensitive epilepsy
 
 typedef struct {
@@ -26,6 +29,19 @@ typedef struct {
     bool follows; // drawn again when the store changes
 } page_info_t;
 
+#ifdef UI_SMALL
+static const page_info_t PAGE[PAGES] = { // ui/small.c. No route leads to the others.
+    [PAGE_BOOT] = {page_boot, true},
+    [PAGE_OVERVIEW] = {page_overview, true},
+    [PAGE_CHECKS] = {page_checks, true},
+    [PAGE_INCIDENT] = {page_incident, true},
+    [PAGE_ABOUT] = {page_about, true},
+    [PAGE_INSTALLING] = {page_installing, true},
+    [PAGE_ACCESS_LOST] = {page_access_lost, false},
+    [PAGE_HOTSPOT] = {page_hotspot, true},
+    [PAGE_APPROVE] = {page_approve, true},
+};
+#else
 static const page_info_t PAGE[PAGES] = {
     [PAGE_BOOT] = {page_boot, true},
     [PAGE_OVERVIEW] = {page_overview, true},
@@ -59,6 +75,7 @@ static const page_info_t PAGE[PAGES] = {
     [PAGE_SERVER_CHECK] = {page_server_check, true},
     [PAGE_APPROVE] = {page_approve, true},
 };
+#endif
 
 typedef struct {
     page_t page;
@@ -349,20 +366,36 @@ static void route(const store_t *store)
         ui_home(PAGE_BOOT);
         if (store->signed_in && store->loaded) {
             ui_home(PAGE_OVERVIEW);
+#ifndef UI_SMALL
             ui_open(PAGE_SETTINGS, NULL);
             ui_open(PAGE_UPDATES, NULL);
+#endif
         }
+#ifdef UI_SMALL
+    } else if (store->hotspot) {
+        if (page != PAGE_HOTSPOT) {
+            ui_home(PAGE_HOTSPOT);
+        }
+    } else if (page == PAGE_HOTSPOT) {
+        ui_home(PAGE_BOOT);
+#endif
     } else if (store->access_lost && page < PAGE_ACCESS_LOST && !is_report(page)) { // it can be reported too
         ui_home(PAGE_ACCESS_LOST);
     } else if (page == PAGE_BOOT) {
-        if (store->ssid[0] == '\0') {
-            ui_home(PAGE_SETUP_LANGUAGE);
-        } else if (store->signed_in && store->loaded) {
+        if (store->signed_in && store->loaded) {
             ui_home(PAGE_OVERVIEW);
+#ifdef UI_SMALL
+        } else if (!store->signed_in && store->online) {
+            ui_home(PAGE_APPROVE);
+        }
+#else
+        } else if (store->ssid[0] == '\0') {
+            ui_home(PAGE_SETUP_LANGUAGE);
         } else if (!store->signed_in && store->online) {
             ui_home(PAGE_NETWORKS);
             ui_open(PAGE_SERVER, NULL);
         }
+#endif
     }
 }
 
@@ -377,7 +410,7 @@ static void go_home_when_idle(const store_t *store)
         return;
     }
     if (!store->signed_in || page == PAGE_BOOT || page == PAGE_OVERVIEW || page == PAGE_INSTALLING ||
-        page == PAGE_ACCESS_LOST) {
+        page == PAGE_ACCESS_LOST || page == PAGE_HOTSPOT) {
         return;
     }
     if (lv_display_get_inactive_time(NULL) >= (page >= PAGE_NETWORKS ? IDLE_TYPING_MS : IDLE_MS)) {
@@ -557,6 +590,45 @@ static void tick(lv_timer_t *timer)
         plat_save_prefs(&ui_prefs);
     }
 }
+
+const prefs_t *ui_get_prefs(void)
+{
+    return &ui_prefs;
+}
+
+void ui_set_prefs(const prefs_t *prefs)
+{
+    ui_prefs = *prefs;
+    lang_set(ui_prefs.language);
+    ui_redraw();
+    lv_obj_invalidate(lv_screen_active()); // the picture may be upside down now
+}
+
+#ifdef UI_SMALL
+void ui_button(bool down)
+{
+    static int64_t since; // 0: up, or already served
+    static bool before;
+    int64_t now = plat_uptime_ms();
+    if (down) {
+        lv_display_trigger_activity(lv_display_get_default());
+    }
+    if (down && !before) {
+        since = now;
+    } else if (down && since != 0 && now - since >= HOLD_MS) {
+        since = 0;
+        alert_dismiss();
+        plat_open_setup();
+    } else if (!down && before && since != 0 && now - since >= BOUNCE_MS && now - since < PRESS_MS) {
+        if (alert_is_open()) {
+            alert_dismiss();
+        } else {
+            next_page();
+        }
+    }
+    before = down;
+}
+#endif
 
 void ui_restart(void)
 {

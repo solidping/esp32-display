@@ -34,6 +34,7 @@ typedef enum {
     PAGE_ACCESS_LOST,
     PAGE_NETWORKS, // from here on, the pages of the setup
     PAGE_SETUP_LANGUAGE, // comes before the networks on a new display
+    PAGE_HOTSPOT, // the setup from a phone (UI_SMALL)
     PAGE_NETWORK_NAME,
     PAGE_PASSWORD,
     PAGE_JOINING,
@@ -47,7 +48,7 @@ typedef enum {
 void page_boot(lv_obj_t *root);
 void page_overview(lv_obj_t *root);
 void page_incidents(lv_obj_t *root);
-void page_checks(lv_obj_t *root);
+void page_checks(lv_obj_t *root); // UI_SMALL: uid is the list and the first row
 void page_silent(lv_obj_t *root);
 void page_incident(lv_obj_t *root);
 void page_check(lv_obj_t *root);
@@ -67,6 +68,7 @@ void page_report_sent(lv_obj_t *root);
 void page_installing(lv_obj_t *root);
 void page_access_lost(lv_obj_t *root);
 void page_networks(lv_obj_t *root);
+void page_hotspot(lv_obj_t *root);
 void page_network_name(lv_obj_t *root);
 void page_password(lv_obj_t *root);
 void page_joining(lv_obj_t *root);
@@ -112,6 +114,11 @@ void overview_tick(void); // counts the seconds since the server was last heard
 // A page with one big icon, or a spinner without one. The second button is the main one; without label: no button.
 void message(lv_obj_t *root, const char *symbol, const char *title, const char *details);
 void message_buttons(lv_obj_t *root, const char *left, lv_event_cb_t on_left, const char *right, lv_event_cb_t on_right);
+
+#ifdef UI_SMALL
+// One button and no touch: the pages come one after the other.
+void next_page(void);
+#endif
 
 // Alerts, over any page.
 void alert_board(const board_t *board); // called for each new board

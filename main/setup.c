@@ -109,7 +109,7 @@ static void scan(void)
     memcpy(state.networks, networks, sizeof(networks));
     state.networks_count = count;
     state.scan = STEP_DONE;
-    bool offline = !state.online && settings.ssid[0] != '\0';
+    bool offline = !state.online && settings.ssid[0] != '\0' && !state.hotspot; // which stays on its channel
     static settings_t copy;
     copy = settings;
     state_show();
@@ -136,8 +136,9 @@ static void join(const request_t *request)
         state.join = result == WIFI_JOINED ? STEP_DONE : result == WIFI_WRONG_PASSWORD ? STEP_REFUSED : STEP_NO_ANSWER;
     }
     known = settings;
+    bool hotspot = state.hotspot;
     state_show();
-    if ((!wanted || result != WIFI_JOINED) && known.ssid[0] != '\0') { // the previous network still works
+    if ((!wanted || result != WIFI_JOINED) && known.ssid[0] != '\0' && !hotspot) { // the previous network still works
         wifi_join_forever(known.ssid, known.password);
     }
 }

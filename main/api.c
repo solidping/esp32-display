@@ -8,6 +8,7 @@
 #include "esp_crt_bundle.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
+#include "store.h"
 #include "url.h"
 
 #define TIMEOUT_MS 10000
@@ -33,8 +34,12 @@ static bool append(api_t *api, const char *data, size_t length)
 {
     size_t needed = api->length + length + 1;
     if (needed > api->size) {
+#ifdef CONFIG_SPIRAM
         size_t size = needed * 2;
-        char *grown = needed > BODY_MAX ? NULL : heap_caps_realloc(api->body, size, MALLOC_CAP_SPIRAM);
+#else
+        size_t size = needed + 1024; // for a moment there are two of them
+#endif
+        char *grown = needed > BODY_MAX ? NULL : heap_caps_realloc(api->body, size, BIG_CAPS);
         if (grown == NULL) {
             return false;
         }
