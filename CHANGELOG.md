@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.0](https://github.com/solidping/esp32-display/compare/v0.10.0...v0.11.0) (2026-12-31)
+
+
+### Features
+
+* install test versions early, and report how the display does ([#35](https://github.com/solidping/esp32-display/issues/35)) ([d4208e0](https://github.com/solidping/esp32-display/commit/d4208e062e386ef2201b4d11e4e8eb261be8854d))
+
 ## [0.10.0](https://github.com/solidping/esp32-display/compare/v0.9.0...v0.10.0) (2026-12-30)
 
 
