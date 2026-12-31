@@ -52,6 +52,7 @@ screens: build-host/sim
 	build-host/sim build-host/screens
 
 test-unit:
+	node --test test/releases.test.mjs
 	mkdir -p build-host
 	cc -g -Wall -Werror -Wno-deprecated-declarations -fsanitize=address,undefined -D_GNU_SOURCE -Iui -Imain -Icomponents/cjson -o build-host/unit test/unit.c \
 		ui/text.c ui/lang.c ui/ring.c main/chime.c main/form.c main/parse.c main/url.c components/cjson/cJSON.c -lm
@@ -64,13 +65,15 @@ test: test-unit
 	$(MAKE) build BOARD=qemu
 	test/run.sh $(SOLIDPING_VERSION)
 
-# dist/site: https://esp32-display.solidping.io, with the updates and the install button. Needs Node and UPDATE_KEY.
+# dist/site: https://esp32-display.solidping.io, with the updates and the install button, from the GitHub releases.
+# Needs Node, gh and UPDATE_KEY.
 site:
 	rm -rf dist/site
+	mkdir -p dist
 	cp -R site dist/site
 	npm install --prefix build-site --no-save esp-web-tools@10
 	cp -R build-site/node_modules/esp-web-tools/dist/web dist/site/web
-	node scripts/publish.mjs dist/site fnk0104 dist/solidping-display-fnk0104.bin
+	node scripts/releases.mjs dist/site
 
 clean:
 	rm -rf build-* dist

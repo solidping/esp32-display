@@ -32,7 +32,8 @@ does not work: the firmware needs the ESP32-S3. A speaker must be plugged into i
 
 ## Flash
 
-- From a browser (Chrome or Edge): open <https://esp32-display.solidping.io> and select Install.
+- From a browser (Chrome or Edge): open <https://esp32-display.solidping.io> and select Install. When the next version is
+  being tested, the page offers it too.
 - From a terminal, with [uv](https://docs.astral.sh/uv/): take `solidping-display-fnk0104.bin` from the last release, or
   build it with `make build` (only needs Docker), then
   `scripts/flash.sh /dev/cu.usbmodem1101 dist/solidping-display-fnk0104.bin`. The settings are kept.
@@ -83,6 +84,9 @@ display goes back to the previous version and waits for the next release.
 Settings, Updates sets how often: every hour, 6, 12, 24, 48 or 96 hours, up to a quarter longer so that all displays do not
 ask at the same time, or only when you ask. "Update now" looks at once. Updates are signed (Ed25519): the display refuses
 a file that the release key did not sign, for its model and its version.
+
+A new version is first a pre-release on GitHub, which displays do not install by themselves. Once it is tested, it
+becomes a release, with the same file. A display that got it over USB keeps it, and then updates like the others.
 
 ## Develop
 
