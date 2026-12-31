@@ -33,6 +33,7 @@ void plat_sign_out(void);
 
 void plat_update(void); // looks for a new version and installs it: store.update
 void plat_set_update_frequency(int every_h); // store.update.every_h
+void plat_set_test_versions(bool alpha, bool health); // store.update.alpha, store.update.health
 
 typedef enum { REPORT_LOOKS_WRONG, REPORT_WRONG_DATA, REPORT_NOT_RESPONDING, REPORT_OTHER, REPORT_REASONS } report_reason_t;
 // Sends the picture of ui_report_picture and the page of ui_report_page: store.report.

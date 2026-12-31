@@ -118,6 +118,8 @@ typedef struct {
 typedef struct {
     bool possible;    // false for a build that does not update itself
     int every_h;      // hours between two looks for a new version, 0: only when asked
+    bool alpha;       // takes the versions being tested too
+    bool health;      // sends health reports
     step_t step;      // STEP_DONE: this is the latest version. STEP_REFUSED: the new one could not be installed.
     bool installing;  // the display restarts at the end
     char version[32]; // the one that is or was being installed

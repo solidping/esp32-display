@@ -36,3 +36,4 @@
 #define ICON_LOG_OUT "\xee\x84\x8e"
 #define ICON_LANGUAGES "\xee\x83\xbe"
 #define ICON_CHECK "\xee\x81\xac"
+#define ICON_FLASK_CONICAL "\xee\x83\x95"

@@ -29,6 +29,7 @@ static const char *const NAMES[PAGES] = {
     [PAGE_SOLIDPING] = "solidping",
     [PAGE_SIGN_OUT] = "sign-out",
     [PAGE_UPDATES] = "updates",
+    [PAGE_TEST_VERSIONS] = "test-versions",
     [PAGE_ABOUT] = "about",
     [PAGE_ACCESS_LOST] = "access-lost",
     [PAGE_NETWORKS] = "networks",

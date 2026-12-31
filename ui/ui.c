@@ -43,6 +43,7 @@ static const page_info_t PAGE[PAGES] = {
     [PAGE_SIGN_OUT] = {page_sign_out, false},
     [PAGE_UPDATES] = {page_updates, true},
     [PAGE_UPDATE_FREQUENCY] = {page_update_frequency, false},
+    [PAGE_TEST_VERSIONS] = {page_test_versions, false},
     [PAGE_ABOUT] = {page_about, true},
     [PAGE_REPORT] = {page_report, false},
     [PAGE_REPORT_SENT] = {page_report_sent, true},

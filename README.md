@@ -78,15 +78,33 @@ restarts first.
 Five minutes after its start, then every day or as often as you choose, the display looks for a new release on
 <https://esp32-display.solidping.io>. It installs it when nobody has touched the screen for a minute, in its second
 application slot, and restarts. The screen shows the progress, and the light behind the display goes blue, cyan, white.
-A new version that cannot look for updates itself within 10 minutes, or that restarts before it did, is given up: the
-display goes back to the previous version and waits for the next release.
+The display keeps a new version once it ran for 10 minutes without a restart and could look for updates itself. When it
+restarts before, or cannot look within 20 minutes, it goes back to the previous version, tries the new one once more,
+then waits for the next release.
 
 Settings, Updates sets how often: every hour, 6, 12, 24, 48 or 96 hours, up to a quarter longer so that all displays do not
 ask at the same time, or only when you ask. "Update now" looks at once. Updates are signed (Ed25519): the display refuses
 a file that the release key did not sign, for its model and its version.
 
-A new version is first a pre-release on GitHub, which displays do not install by themselves. Once it is tested, it
-becomes a release, with the same file. A display that got it over USB keeps it, and then updates like the others.
+### Test versions
+
+A new version is first a pre-release on GitHub, which only the displays with Settings, Updates, "Test versions" on
+install. Once it is tested, it becomes a release, with the same file. A display that got it early keeps it. When you turn
+test versions off, the display stays on its version until a newer release.
+
+### Health reports
+
+With "Health reports" (off by default, turned on with test versions, and you can turn it off again), the display says how
+it does 5 minutes after its start, then every 4 hours, to <https://usage.solidping.io>
+([install-pings](https://github.com/fclairamb/install-pings)). A report holds:
+
+- a random number, created for the first report, to tell the displays apart
+- the version, the model, and whether the display installs test versions
+- why it started last, for how long it has run, and whether it is connected to its server
+- how many times it crashed on this version, how many times it installed it, and the version that it gave up, if any
+- the least free memory it had
+
+It never holds the name of your network, an address, your server, an incident or a check.
 
 ## Develop
 

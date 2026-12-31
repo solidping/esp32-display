@@ -289,6 +289,31 @@ void page_update_frequency(lv_obj_t *root)
     }
 }
 
+static void on_alpha(lv_event_t *event)
+{
+    const update_t *update = &plat_store()->update;
+    // A test that says nothing proves nothing. The reports can still be turned off again.
+    plat_set_test_versions(!update->alpha, update->health || !update->alpha);
+    ui_redraw();
+}
+
+static void on_health(lv_event_t *event)
+{
+    const update_t *update = &plat_store()->update;
+    plat_set_test_versions(update->alpha, !update->health);
+    ui_redraw();
+}
+
+void page_test_versions(lv_obj_t *root)
+{
+    const update_t *update = &plat_store()->update;
+    header(root, tr(T_TEST_VERSIONS));
+    switch_card(root, 44, tr(T_TEST_VERSIONS), update->alpha, on_alpha);
+    paragraph(root, 16, 100, 288, 2, &font_sm, C_MUTED, tr(T_TEST_VERSIONS_TEXT));
+    switch_card(root, 142, tr(T_HEALTH_REPORTS), update->health, on_health);
+    paragraph(root, 16, 198, 288, 2, &font_sm, C_MUTED, tr(T_HEALTH_REPORTS_TEXT));
+}
+
 static void on_update(lv_event_t *event)
 {
     plat_update();
@@ -304,11 +329,11 @@ void page_updates(lv_obj_t *root)
         paragraph(root, 16, 56, 288, 3, &font_md, C_MUTED, tr(T_NO_UPDATES_TEXT));
         return;
     }
-    int y = 48;
+    lv_obj_set_style_text_align(text(root, 208, 12, 96, 18, &font_sm, C_MUTED, plat_version()), LV_TEXT_ALIGN_RIGHT, 0);
+    int y = 40;
     setting(root, &y, ICON_CLOCK, tr(T_AUTOMATIC), update_frequency(value, sizeof(value), update->every_h),
             PAGE_UPDATE_FREQUENCY);
-    y = 108;
-    info(root, &y, tr(T_VERSION), plat_version());
+    setting(root, &y, ICON_FLASK_CONICAL, tr(T_TEST_VERSIONS), tr(update->alpha ? T_ON : T_OFF), PAGE_TEST_VERSIONS);
     switch (update->step) {
     case STEP_IDLE:
         snprintf(value, sizeof(value), "%s", update->every_h != 0 ? tr(T_WHEN_UNUSED) : "");
@@ -326,9 +351,9 @@ void page_updates(lv_obj_t *root)
         snprintf(value, sizeof(value), "%s", tr(T_NO_UPDATE_SITE));
         break;
     }
-    paragraph(root, 16, y + 4, 288, 2, &font_sm, C_MUTED, value);
+    paragraph(root, 16, y, 288, 2, &font_sm, C_MUTED, value);
     if (update->step != STEP_RUNNING) {
-        button(root, 8, 188, 304, 44, BUTTON_MAIN, tr(T_UPDATE_NOW), on_update, NULL);
+        button(root, 8, 192, 304, 44, BUTTON_MAIN, tr(T_UPDATE_NOW), on_update, NULL);
     }
 }
 
