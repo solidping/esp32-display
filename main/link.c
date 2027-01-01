@@ -293,20 +293,21 @@ static bool send_frame(live_t *live, ws_transport_opcodes_t opcode, const char *
 
 static bool send_text(live_t *live, const char *text)
 {
-    char copy[128]; // the transport masks the text in place, and a constant is in flash: writing there is a crash
+    char copy[224]; // the transport masks the text in place, and a constant is in flash: writing there is a crash
     size_t length = strlcpy(copy, text, sizeof(copy));
     return length < sizeof(copy) && send_frame(live, WS_TRANSPORT_OPCODES_TEXT, copy, length);
 }
 
-// Without the kind `results`, a check that runs and changes nothing sends nothing.
+// Without the kind `result_added`, a check that runs and changes nothing sends nothing.
 static bool subscribe(live_t *live)
 {
     return send_text(live, "{\"type\":\"subscribe\",\"entity\":\"incidents\"}") &&
            send_text(live, "{\"type\":\"subscribe\",\"entity\":\"checks\","
-                           "\"kinds\":[\"created\",\"deleted\",\"config\",\"status\"]}");
+                           "\"kinds\":[\"created\",\"updated\",\"deleted\",\"status_changed\"]}");
 }
 
-// The page of a check shows its last run: the server announces all of them while the page is open.
+// The page of a check shows its last run: the server announces all of them while the page is open. Without the kinds it
+// would name them `results`, which a later server no longer sends.
 static bool follow_check(live_t *live)
 {
     if (!s_check_moved) {
@@ -314,7 +315,7 @@ static bool follow_check(live_t *live)
     }
     s_check_moved = false;
     char uid[UID_SIZE];
-    char text[64 + UID_SIZE];
+    char text[128 + UID_SIZE];
     state_lock();
     strlcpy(uid, s_check, sizeof(uid));
     state_unlock();
@@ -331,7 +332,10 @@ static bool follow_check(live_t *live)
     if (uid[0] == '\0') {
         return true;
     }
-    snprintf(text, sizeof(text), "{\"type\":\"subscribe\",\"entity\":\"check\",\"uid\":\"%s\"}", uid);
+    snprintf(text, sizeof(text),
+             "{\"type\":\"subscribe\",\"entity\":\"check\",\"uid\":\"%s\","
+             "\"kinds\":[\"updated\",\"deleted\",\"status_changed\",\"result_added\",\"incidents\"]}",
+             uid);
     return send_text(live, text);
 }
 
@@ -376,7 +380,7 @@ static void close_socket(live_t *live)
     }
 }
 
-// A result that changed nothing: servers before 0.81 send one for each run of a check, whatever the kinds asked for.
+// A result that changed nothing: servers before 0.82 send one for each run of a check, whatever the kinds asked for.
 static bool is_only_results(const cJSON *message)
 {
     const cJSON *kinds = cJSON_GetObjectItemCaseSensitive(message, "kinds");
