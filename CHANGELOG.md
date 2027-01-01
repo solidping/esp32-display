@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.13.0](https://github.com/solidping/esp32-display/compare/v0.12.0...v0.13.0) (2027-01-01)
+
+
+### Features
+
+* receive nothing while no check changes ([#39](https://github.com/solidping/esp32-display/issues/39)) ([5aa6232](https://github.com/solidping/esp32-display/commit/5aa623218b4a8df1b2bf30fb8146ed717f7bff8b))
+
 ## [0.12.0](https://github.com/solidping/esp32-display/compare/v0.11.0...v0.12.0) (2026-12-31)
 
 
